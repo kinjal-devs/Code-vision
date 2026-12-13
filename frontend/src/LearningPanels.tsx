@@ -28,12 +28,51 @@ function explain(event: RuntimeEvent | null): string {
   return `CodeVision recorded the event “${event.kind}”. Inspect its details to understand the state change.`;
 }
 
-export function ExecutionTutor({ event, index, total, onPrevious, onNext, onPlay, onPause, onReset, playing }: {
-  event: RuntimeEvent | null; index: number; total: number;
+function VisualExecutionMap({ event, variables }: { event: RuntimeEvent | null; variables: Record<string, string> }) {
+  const p = event?.payload ?? {};
+  const condition = event?.kind === "condition.checked";
+  const loop = event?.kind === "loop.iteration";
+  const changed = event?.kind === "variable.created" || event?.kind === "variable.updated";
+  const fn = event?.kind === "function.entered" || event?.kind === "function.exited";
+  const passed = Boolean(p.result);
+  const name = typeof p.name === "string" ? p.name : "";
+  const value = String(p.value ?? "");
+  return <section className="visual-learning-map">
+    <div className="visual-map-heading"><span>VISUAL EXECUTION</span><span>{event ? "EVENT REPLAY" : "READY TO EXPLORE"}</span></div>
+    {condition ? <div className="flow-visual">
+      <div className="flow-node"><small>DECISION</small><strong>{String(p.expression ?? "Condition")}</strong></div>
+      <div className="flow-branches">
+        <div className={passed ? "flow-branch branch-active" : "flow-branch"}><span className="branch-label yes">YES</span><i/><b>Run block</b></div>
+        <div className={!passed ? "flow-branch branch-active branch-no" : "flow-branch branch-no"}><span className="branch-label no">NO</span><i/><b>{p.loop_type === "while" ? "Exit loop" : "Skip block"}</b></div>
+      </div>
+      <div className={passed ? "flow-result result-yes" : "flow-result result-no"}>{passed ? "✓ TRUE — condition passed" : "× FALSE — condition failed"}</div>
+    </div> : loop ? <div className="loop-visual">
+      <div className="loop-orbit"><span className="orbit-core">{String(p.iteration ?? 1)}</span><i/><i/><i/></div>
+      <div className="loop-copy"><small>LOOP ITERATION</small><strong>Round {String(p.iteration ?? 1)}</strong><span>{p.target ? String(p.target) + " = " + value : "Loop body is running"}</span></div>
+      <div className="loop-progress"><span style={{width: Math.min(100, Number(p.iteration ?? 1) * 25) + "%"}}/></div>
+      <small className="loop-caption">Each round executes the loop body once.</small>
+    </div> : changed ? <div className="memory-visual">
+      <div className="memory-chip"><small>VARIABLE UPDATED</small><strong>{name || "variable"}</strong><span>{value}</span></div><div className="memory-arrow">↓</div><div className="memory-state"><span>NEW MEMORY VALUE</span><b>{value}</b></div>
+    </div> : fn ? <div className="function-visual">
+      <div className="function-node"><small>{event?.kind === "function.entered" ? "FUNCTION CALL" : "FUNCTION RETURN"}</small><strong>{String(p.function ?? "function")}()</strong></div>
+      <div className="function-pulse"><i/><i/><i/></div><div className="function-destination">{event?.kind === "function.entered" ? "↳ Enter function body" : "↰ Return to caller"}</div>
+    </div> : <div className="flow-visual flow-sequence">
+      <div className={event?.kind === "program.started" ? "flow-step active" : "flow-step"}><span>1</span><b>Start</b></div><i className="flow-link"/>
+      <div className={event && event.kind !== "program.started" && event.kind !== "program.finished" ? "flow-step active" : "flow-step"}><span>2</span><b>Execute</b></div><i className="flow-link"/>
+      <div className={event?.kind === "program.finished" ? "flow-step active complete" : "flow-step"}><span>3</span><b>Finish</b></div>
+    </div>}
+    <div className="memory-board"><div className="memory-board-title"><span>VARIABLE MEMORY</span><span>{Object.keys(variables).length} values</span></div>
+      {Object.keys(variables).length ? <div className="memory-cells">{Object.entries(variables).slice(0, 4).map(([key, val]) => <div className={changed && key === name ? "memory-cell changed" : "memory-cell"} key={key}><small>{key}</small><b>{val}</b></div>)}</div> : <p>Variable values appear here as your code runs.</p>}
+    </div>
+  </section>;
+}
+
+export function ExecutionTutor({ event, index, total, onPrevious, onNext, onPlay, onPause, onReset, playing, variables }: {
+  event: RuntimeEvent | null; index: number; total: number; variables: Record<string, string>;
   onPrevious: () => void; onNext: () => void; onPlay: () => void; onPause: () => void; onReset: () => void; playing: boolean;
 }) {
   const p = event?.payload ?? {};
-  return <section className="inspector-section tutor-panel">
+  return <section className="inspector-section tutor-panel">\n    <VisualExecutionMap event={event} variables={variables} />
     <div className="section-heading"><strong>STEP-BY-STEP TUTOR</strong><span>{total ? `STEP ${index + 1} / ${total}` : "WAITING"}</span></div>
     <div className="tutor-controls">
       <button onClick={onReset} disabled={!total} title="Reset replay">↺</button>
