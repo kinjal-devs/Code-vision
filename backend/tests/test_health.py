@@ -11,4 +11,4 @@ def test_health_endpoint() -> None:
 def test_root_metadata() -> None:
     response = client.get("/")
     assert response.status_code == 200
-    assert response.json()["name"] == "CodeVision"
+    assert response.json()["name"] == "CodeVision API"
