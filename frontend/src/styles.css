@@ -93,3 +93,45 @@
 .dom-tree{max-height:270px;overflow:auto;padding:8px 10px 12px;font:9px/1.8 'DM Mono',monospace}
 .dom-tree-node{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px;min-height:19px}
 .dom-tag{color:#70cbed}.dom-label{color:#d3b879}.dom-text{color:#8ea8bd;overflow-wrap:anywhere}
+
+/* Phase 7 — Visual Learning Engine */
+.visual-learning-map{padding:10px;border:1px solid #2a4e66;border-radius:9px;background:radial-gradient(ellipse at 50% 0%,#183c53 0,transparent 70%),#0b1a29;overflow:hidden}
+.visual-map-heading,.memory-board-title{display:flex;justify-content:space-between;gap:8px;color:#7198b1;font:8px 'DM Mono',monospace;letter-spacing:.7px}
+.visual-map-heading span:last-child,.memory-board-title span:last-child{color:#4fbce5}
+.flow-visual{display:flex;flex-direction:column;align-items:center;padding:14px 4px 8px;gap:9px}
+.flow-node{width:100%;max-width:235px;padding:11px;border:1px solid #37627b;border-radius:8px;background:#122b3d;text-align:center}
+.flow-node small,.function-node small,.loop-copy small,.memory-chip small{display:block;margin-bottom:5px;color:#64c6e8;font:8px 'DM Mono',monospace;letter-spacing:.7px}
+.flow-node strong{color:#d9effa;font:11px 'DM Mono',monospace;overflow-wrap:anywhere}
+.flow-branches{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%}
+.flow-branch{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 5px;border:1px solid #263c4f;border-radius:7px;background:#101d2b;opacity:.45;transition:all .25s}
+.flow-branch.branch-active{opacity:1;border-color:#2d896b;background:#102c28;box-shadow:0 0 18px #36d6a31a}
+.flow-branch.branch-no.branch-active{border-color:#98605a;background:#2b1d23}
+.flow-branch i{height:15px;width:1px;background:#54758b}.flow-branch b{font:9px 'DM Mono',monospace;color:#c5d9e7;text-align:center}
+.branch-label{padding:3px 8px;border-radius:10px;font:8px 'DM Mono',monospace}.branch-label.yes{background:#174e3d;color:#79e2b8}.branch-label.no{background:#542f32;color:#ffaaa0}
+.flow-result{width:100%;padding:7px;border-radius:6px;text-align:center;font:8px 'DM Mono',monospace}.result-yes{background:#12352c;color:#79dfb4}.result-no{background:#382327;color:#ffa49a}
+.loop-visual{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:8px;padding:17px 4px 10px}
+.loop-orbit{width:68px;height:68px;position:relative;display:grid;place-items:center;border:1px solid #28617a;border-radius:50%;background:radial-gradient(circle,#16405a,#0d2132);box-shadow:0 0 20px #2cbde522}
+.orbit-core{z-index:1;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#1b5873;color:#e0f8ff;font:15px 'DM Mono',monospace}
+.loop-orbit i{position:absolute;width:6px;height:6px;border-radius:50%;background:#67d7f3;box-shadow:0 0 8px #67d7f3;animation:orbit-pulse 1.8s ease-in-out infinite}
+.loop-orbit i:nth-of-type(1){top:5px;left:30px}.loop-orbit i:nth-of-type(2){right:4px;bottom:17px;animation-delay:.4s}.loop-orbit i:nth-of-type(3){left:5px;bottom:17px;animation-delay:.8s}
+.loop-copy strong{display:block;color:#e0f2fc;font:13px 'DM Mono',monospace}.loop-copy>span{display:block;margin-top:5px;color:#8cb1c8;font:9px 'DM Mono',monospace;overflow-wrap:anywhere}
+.loop-progress{grid-column:1/-1;height:5px;margin-top:5px;border-radius:8px;background:#1c3446;overflow:hidden}.loop-progress span{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#248fbc,#63dfc0);transition:width .3s}
+.loop-caption{grid-column:1/-1;color:#7594aa;font:8px/1.6 'DM Mono',monospace}
+.memory-visual{display:flex;flex-direction:column;align-items:center;padding:12px 4px;gap:5px}.memory-chip,.memory-state{width:100%;padding:10px;border:1px solid #315b70;border-radius:7px;background:#102638}
+.memory-chip strong{display:block;color:#7bd6f1;font:12px 'DM Mono',monospace}.memory-chip span{display:block;margin-top:4px;color:#e4f3fb;font:11px 'DM Mono',monospace;overflow-wrap:anywhere}
+.memory-arrow{color:#5ec6e9;font-size:17px;animation:memory-drop .8s ease-in-out infinite alternate}
+.memory-state{border-color:#286b58;background:#102b27}.memory-state span{display:block;color:#69b99e;font:8px 'DM Mono',monospace}.memory-state b{display:block;margin-top:4px;color:#a2e8cf;font:11px 'DM Mono',monospace;overflow-wrap:anywhere}
+@keyframes memory-drop{to{transform:translateY(3px);opacity:.55}}
+.function-visual{display:flex;flex-direction:column;align-items:center;padding:14px 4px}.function-node{width:100%;padding:11px;border:1px solid #345c76;border-radius:8px;background:#132c40;text-align:center}.function-node strong{color:#d9f0fa;font:13px 'DM Mono',monospace}
+.function-pulse{display:flex;gap:7px;padding:12px}.function-pulse i{width:7px;height:7px;border-radius:50%;background:#56c9ed;animation:function-pulse 1s infinite alternate}.function-pulse i:nth-child(2){animation-delay:.25s}.function-pulse i:nth-child(3){animation-delay:.5s}
+@keyframes function-pulse{to{opacity:.25;transform:translateY(-4px)}}.function-destination{color:#83b4cb;font:9px 'DM Mono',monospace}
+.flow-visual.flow-sequence{flex-direction:row;justify-content:space-between;gap:4px;padding:18px 0}
+.flow-step{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:52px;color:#71899d}.flow-step span{display:grid;place-items:center;width:27px;height:27px;border:1px solid #29465b;border-radius:50%;background:#102236;font:10px 'DM Mono',monospace}.flow-step b{font:8px 'DM Mono',monospace}
+.flow-step.active span{border-color:#4cbbe3;background:#17415a;color:#e3f8ff;box-shadow:0 0 15px #4cbbe344}.flow-step.complete span{border-color:#3a9b76;background:#164335;color:#a2f1ce}
+.flow-link{height:1px;flex:1;background:#35536a;margin-bottom:17px}
+.memory-board{margin-top:5px;padding-top:9px;border-top:1px solid #20394b}.memory-board>p{margin:8px 0 2px;color:#6e8ba0;font:8px 'DM Mono',monospace}
+.memory-cells{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.memory-cell{min-width:0;padding:7px;border:1px solid #263f52;border-radius:6px;background:#0e2030;animation:cell-in .25s ease}
+.memory-cell.changed{border-color:#31866b;background:#102b27;box-shadow:0 0 12px #36d6a31a}.memory-cell small{display:block;color:#69bfe0;font:8px 'DM Mono',monospace;overflow:hidden;text-overflow:ellipsis}
+.memory-cell b{display:block;margin-top:4px;color:#d5e8f4;font:9px 'DM Mono',monospace;overflow-wrap:anywhere}
+@keyframes cell-in{from{opacity:.3;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:560px){.visual-learning-map{padding:8px}.loop-visual{grid-template-columns:66px 1fr}.loop-orbit{width:60px;height:60px}}
