@@ -82,8 +82,8 @@ self.onmessage = async (message) => {
   if (message.data?.type !== "run") return;
   try {
     const pyodide = await loadRuntime();
-    pyodide.setStdout({ batched: (text) => self.postMessage({ type: "output", text: text + "\\n" }) });
-    pyodide.setStderr({ batched: (text) => self.postMessage({ type: "output", text: text + "\\n" }) });
+    pyodide.setStdout({ batched: (text) => self.postMessage({ type: "output", text: text + "\n" }) });
+    pyodide.setStderr({ batched: (text) => self.postMessage({ type: "output", text: text + "\n" }) });
     pyodide.globals.set("_user_code", String(message.data.code || ""));
     pyodide.globals.set("_session_id", (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())));
     pyodide.globals.set("cv_emit", (payload) => {
@@ -94,7 +94,7 @@ self.onmessage = async (message) => {
       await pyodide.runPythonAsync(TRACE_SCRIPT);
       self.postMessage({ type: "finished", ok: true });
     } catch (error) {
-      self.postMessage({ type: "output", text: String(error) + "\\n" });
+      self.postMessage({ type: "output", text: String(error) + "\n" });
       self.postMessage({ type: "finished", ok: false });
     }
   } catch (error) {
