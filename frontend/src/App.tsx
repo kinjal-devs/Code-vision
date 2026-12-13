@@ -39,9 +39,23 @@ export default function App() {
   const [executionStatus, setExecutionStatus] = useState<"idle" | "loading" | "running" | "success" | "error" | "timeout">("idle");
   const [executionEvents, setExecutionEvents] = useState<RuntimeEvent[]>([]);
   const [executionOutput, setExecutionOutput] = useState<string[]>([]);
+  const [selectedEventIndex, setSelectedEventIndex] = useState(-1);
   const workerRef = useRef<Worker | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const activeFile = files.find(file => file.id === activeId) ?? files[0];
+  const timelineIndex = executionEvents.length ? (selectedEventIndex < 0 ? executionEvents.length - 1 : Math.min(selectedEventIndex, executionEvents.length - 1)) : -1;
+  const selectedEvent = timelineIndex >= 0 ? executionEvents[timelineIndex] : null;
+  const variableSnapshot = executionEvents.slice(0, timelineIndex + 1).reduce<Record<string, string>>((snapshot, event) => {
+    if ((event.kind === "variable.created" || event.kind === "variable.updated") && typeof event.payload.name === "string") snapshot[event.payload.name] = String(event.payload.value ?? "");
+    return snapshot;
+  }, {});
+  const callStack = executionEvents.slice(0, timelineIndex + 1).reduce<string[]>((stack, event) => {
+    const name = typeof event.payload.function === "string" ? event.payload.function : "";
+    if (event.kind === "function.entered" && name) stack.push(name);
+    if (event.kind === "function.exited" && name) { const index = stack.lastIndexOf(name); if (index >= 0) stack.splice(index, 1); }
+    return stack;
+  }, []);
   const updateContent = (content: string | undefined) => setFiles(current => current.map(file => file.id === activeId ? { ...file, content: content ?? "" } : file));
   const selectFile = (file: ProjectFile) => { setActiveId(file.id); setOpenIds(current => current.includes(file.id) ? current : [...current, file.id]); };
   const closeTab = (id: string) => { const next = openIds.filter(item => item !== id); setOpenIds(next); if (activeId === id) setActiveId(next[next.length - 1] ?? files[0].id); };
@@ -51,7 +65,7 @@ export default function App() {
     if (activeFile.content.length > 20000) { setNotice("This Phase 3 runner accepts source files up to 20,000 characters."); return; }
     workerRef.current?.terminate();
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    setExecutionEvents([]); setExecutionOutput([]); setExecutionStatus("loading");
+    setExecutionEvents([]); setSelectedEventIndex(-1); setExecutionOutput([]); setExecutionStatus("loading");
     setBottomTab("terminal"); setBottomOpen(true); setNotice("Starting isolated Python WebAssembly runtime…");
     const worker = new Worker("/python.worker.js"); workerRef.current = worker;
     worker.onmessage = (message: MessageEvent) => {
@@ -100,11 +114,30 @@ export default function App() {
           <div className="terminal-content">{bottomTab === "terminal" || bottomTab === "output" ? <><div className="terminal-line"><span className="terminal-prompt">cv</span><span className="terminal-path">~/visual-lab</span><span className="terminal-symbol">$</span><span>{executionStatus === "loading" ? "Loading Python WebAssembly…" : executionStatus === "running" ? "Running main.py…" : executionStatus === "success" ? "Process finished successfully." : executionStatus === "error" ? "Process finished with errors." : executionStatus === "timeout" ? "Execution timed out." : "Ready — press Run to execute main.py."}</span></div><div className="runtime-output">{executionOutput.length ? executionOutput.map((line, index) => <div key={index}>{line}</div>) : <div className="terminal-hint">Python runs in a browser WebAssembly worker. No source code is sent to the CodeVision API.</div>}</div></> : <div className="panel-empty"><AlertCircle size={17}/> {executionEvents.length ? `${executionEvents.length} runtime events captured.` : "No problems reported by the runtime."}</div>}</div>
         </section>}
         {!bottomOpen && <button className="show-bottom" onClick={() => setBottomOpen(true)}><PanelBottom size={14}/> Show panel</button>}
-        <div className="statusbar"><span><GitBranch size={12}/> main*</span><span>UTF-8</span><span>{activeFile.language.toUpperCase()}</span><span>Ln 1, Col 1</span><span className="status-spacer"/><span><Zap size={12}/> CodeVision IDE · Phase 3</span></div>
+        <div className="statusbar"><span><GitBranch size={12}/> main*</span><span>UTF-8</span><span>{activeFile.language.toUpperCase()}</span><span>Ln 1, Col 1</span><span className="status-spacer"/><span><Zap size={12}/> CodeVision IDE · Phase 4</span></div>
       </section>
       <aside className="inspector">
         <div className="inspector-tabs"><button className={rightTab === "visualizer" ? "active" : ""} onClick={() => setRightTab("visualizer")}><Activity size={14}/> VISUALIZER</button><button className={rightTab === "preview" ? "active" : ""} onClick={() => setRightTab("preview")}><AppWindow size={14}/> PREVIEW</button></div>
-        {rightTab === "visualizer" ? <div className="inspector-content"><div className="inspector-title"><div><span className="live-dot"/> EXECUTION MAP</div><span className="coming">AWAITING RUNTIME</span></div><div className="visual-empty"><div className="visual-icon"><Braces size={25}/></div><strong>Your program, visualized.</strong><p>Step through code to see variables, function calls, loops and data structures update in real time.</p><div className="visual-preview"><div className="preview-node"><span>01</span><div><b>Source code</b><small>Editor input</small></div></div><div className="node-connector"/><div className="preview-node muted-node"><span>02</span><div><b>Execution events</b><small>Runtime adapter</small></div></div><div className="node-connector"/><div className="preview-node muted-node"><span>03</span><div><b>Visual state</b><small>Timeline + memory</small></div></div></div><div className="runtime-event-list">{executionEvents.slice(-8).reverse().map(event => <div className="runtime-event" key={event.sequence}><span>#{event.sequence}</span><b>{event.kind}</b><small>{event.source.line ? `line ${event.source.line}` : "runtime"}</small><p>{JSON.stringify(event.payload).slice(0, 180)}</p></div>)}{!executionEvents.length && <div className="visual-note"><CircleHelp size={14}/> Run a Python file to stream line, variable and function events here.</div>}</div></div></div> : <div className="preview-pane"><div className="preview-placeholder"><AppWindow size={25}/><strong>Live preview</strong><p>HTML and CSS preview will be connected to a sandboxed browser frame in a later phase.</p></div></div>}
+        {rightTab === "visualizer" ? <div className="inspector-content">
+          <div className="inspector-title"><div><span className={executionStatus === "running" ? "live-dot active" : "live-dot"}/> EXECUTION MAP</div><span className="coming">{executionEvents.length ? `${executionEvents.length} EVENTS` : "READY TO RUN"}</span></div>
+          <div className="visualizer-workbench">
+            <div className="replay-toolbar"><div><span className="replay-label">EVENT REPLAY</span><strong>{timelineIndex >= 0 ? `${timelineIndex + 1} / ${executionEvents.length}` : "— / —"}</strong></div>
+              <div className="replay-actions"><button title="Previous event" disabled={timelineIndex <= 0} onClick={() => setSelectedEventIndex(Math.max(0, timelineIndex - 1))}>‹</button><button title="Follow latest event" onClick={() => setSelectedEventIndex(-1)}>LIVE</button><button title="Next event" disabled={timelineIndex < 0 || timelineIndex >= executionEvents.length - 1} onClick={() => setSelectedEventIndex(Math.min(executionEvents.length - 1, timelineIndex + 1))}>›</button></div>
+            </div>
+            <div className="timeline-track"><div style={{width: executionEvents.length > 1 ? `${Math.max(0, timelineIndex) / (executionEvents.length - 1) * 100}%` : executionEvents.length ? "100%" : "0%"}}/></div>
+            <div className="current-event-card"><div className="event-card-top"><span>{selectedEvent ? selectedEvent.kind.replaceAll(".", " ") : "Waiting for execution"}</span><small>{selectedEvent?.source.line ? `LINE ${selectedEvent.source.line}` : "NO LINE"}</small></div><p>{selectedEvent ? JSON.stringify(selectedEvent.payload) : "Press Run to capture execution events. Use the arrows to inspect the event history."}</p></div>
+            <section className="inspector-section"><div className="section-heading"><strong>VARIABLES</strong><span>{Object.keys(variableSnapshot).length} tracked</span></div>
+              {Object.entries(variableSnapshot).length ? <div className="variable-list">{Object.entries(variableSnapshot).map(([name, value]) => <div className="variable-row" key={name}><b>{name}</b><code>{value}</code></div>)}</div> : <div className="section-empty">Variable changes will appear here.</div>}
+            </section>
+            <section className="inspector-section"><div className="section-heading"><strong>CALL STACK</strong><span>{callStack.length} frames</span></div>
+              {callStack.length ? <div className="stack-list">{[...callStack].reverse().map((name, index) => <div className="stack-row" key={index}><span>{String(index + 1).padStart(2, "0")}</span><b>{name}()</b></div>)}</div> : <div className="section-empty">No active function frames at this event.</div>}
+            </section>
+            <section className="inspector-section event-history-section"><div className="section-heading"><strong>EVENT TIMELINE</strong><span>{executionEvents.length} total</span></div>
+              <div className="event-history">{executionEvents.slice(-80).map((event, index) => { const absoluteIndex = executionEvents.length - Math.min(80, executionEvents.length) + index; return <button key={event.sequence} className={absoluteIndex === timelineIndex ? "event-row selected" : "event-row"} onClick={() => setSelectedEventIndex(absoluteIndex)}><span className="event-sequence">{String(event.sequence).padStart(3, "0")}</span><b>{event.kind}</b><small>{event.source.line ? `L${event.source.line}` : "—"}</small></button>; })}{!executionEvents.length && <div className="section-empty">Run Python to populate the execution timeline.</div>}</div>
+            </section>
+            <div className="visualizer-footnote">Replay inspects captured events; it does not pause or rewind the Python process.</div>
+          </div>
+        </div> : <div className="preview-pane"><div className="preview-placeholder"><AppWindow size={25}/><strong>Live preview</strong><p>HTML and CSS preview will be connected to a sandboxed browser frame in a later phase.</p></div></div>}
         <div className="inspector-footer"><span>EVENT PROTOCOL</span><b>v1.0.0</b></div>
       </aside>
     </div>

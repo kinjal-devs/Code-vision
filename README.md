@@ -9,7 +9,7 @@ CodeVision is a multi-language programming environment that turns program execut
 - [x] **Phase 1 — Foundation:** monorepo structure, React + TypeScript + Vite, FastAPI, shared event protocol, local infrastructure and CI.
 - [x] **Phase 2 — IDE workspace:** Monaco editor, file explorer, editable starter files, tabs, language-aware syntax highlighting, terminal/output/problems panels, and visualizer/preview workspaces.
 - [x] **Phase 3 — Execution foundation (browser):** Python WebAssembly worker, bounded execution, stdout/stderr capture, runtime event streaming and capability API. Cloud runner remains disabled until hardened disposable infrastructure is deployed.
-- [ ] **Phase 4 — Visual execution:** step controls, variable inspector, call stack, heap/data-structure views and timeline replay.
+- [x] **Phase 4 — Visual execution foundation:** event replay controls, selectable timeline, variable snapshots, call-stack view and responsive visualizer workbench. Replay inspects captured events; true runtime pausing and heap graphs remain future enhancements.
 - [ ] **Phase 5 — Language coverage:** Python, C, C++, Java, R, HTML, CSS and JavaScript adapters.
 - [ ] **Phase 6 — Debugging and learning tools:** breakpoints, watch expressions, explanations and guided lessons.
 - [ ] **Phase 7 — Persistence and collaboration:** accounts, projects, autosave, sharing and deployment readiness.
