@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Editor from "@monaco-editor/react";
-import { Activity, AlertCircle, AppWindow, Braces, ChevronDown, ChevronRight, CircleHelp, Code2, Command, FileCode2, FilePlus2, Folder, FolderOpen, GitBranch, LayoutPanelLeft, Maximize2, PanelBottom, Play, Plus, Search, Settings2, Terminal, X, Zap } from "lucide-react";
+import { Activity, AlertCircle, AppWindow, Braces, ChevronDown, ChevronRight, CircleHelp, Code2, Command, FileCode2, FilePlus2, FolderOpen, GitBranch, LayoutPanelLeft, Maximize2, PanelBottom, Play, Plus, Search, Settings2, Terminal, X, Zap } from "lucide-react";
 
 type Language = "python" | "c" | "cpp" | "java" | "r" | "html" | "css" | "javascript";
 type ProjectFile = { id: string; name: string; language: Language; content: string };
@@ -36,7 +36,6 @@ export default function App() {
   const [bottomOpen, setBottomOpen] = useState(true);
   const [notice, setNotice] = useState("");
   const activeFile = files.find(file => file.id === activeId) ?? files[0];
-  const activeIndex = useMemo(() => Math.max(0, openIds.indexOf(activeId)), [openIds, activeId]);
   const updateContent = (content: string | undefined) => setFiles(current => current.map(file => file.id === activeId ? { ...file, content: content ?? "" } : file));
   const selectFile = (file: ProjectFile) => { setActiveId(file.id); setOpenIds(current => current.includes(file.id) ? current : [...current, file.id]); };
   const closeTab = (id: string) => { const next = openIds.filter(item => item !== id); setOpenIds(next); if (activeId === id) setActiveId(next[next.length - 1] ?? files[0].id); };
