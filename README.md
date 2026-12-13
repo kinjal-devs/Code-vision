@@ -39,12 +39,12 @@ docs/                 Architecture and engineering decisions
 ## Development status
 
 - [x] Phase 1 repository initialization
-- [ ] Frontend and backend scaffolding
-- [ ] Shared event protocol
-- [ ] Local development infrastructure
-- [ ] Foundation tests and documentation
+- [x] Frontend and backend scaffolding
+- [x] Shared event protocol
+- [x] Local development infrastructure
+- [x] Foundation tests and documentation
 
-See [docs/architecture.md](docs/architecture.md) and [docs/phase-1.md](docs/phase-1.md).
+See [docs/architecture.md](docs/architecture.md), [docs/phase-1.md](docs/phase-1.md), [docs/development.md](docs/development.md), and [docs/security.md](docs/security.md).
 
 ## Security notice
 
