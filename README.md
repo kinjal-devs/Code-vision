@@ -12,7 +12,7 @@ CodeVision is a multi-language programming environment that turns program execut
 - [x] **Phase 4 — Visual execution foundation:** event replay controls, selectable timeline, variable snapshots, call-stack view and responsive visualizer workbench. Replay inspects captured events; true runtime pausing and heap graphs remain future enhancements.
 - [x] **Phase 5 — Web language coverage:** isolated HTML/CSS preview, JavaScript execution inside a sandboxed opaque-origin iframe, console/error forwarding, and explicit runtime capability reporting.
 - [ ] **Phase 5b — Native language runners:** C, C++, Java and R need dedicated disposable runtime containers; these are deliberately reported as unavailable until that secure runner infrastructure exists.
-- [x] **Phase 6 — Debugging and learning tools (foundation):** editor breakpoint markers, safe variable watches, event explanations and guided lesson checklists. Breakpoints are visual markers and do not pause the runtime yet.
+- [x] **Phase 6 — Debugging and learning tools (foundation):** editor breakpoint markers, safe variable watches, event explanations and guided lesson checklists. Breakpoints are visual markers and do not pause the runtime yet.\n- [x] **Phase 6b — Interactive code tutor:** Python `if`/`while` condition outcomes and `for`/`while` iteration events, variable-change explanations, replay controls, editor line navigation, and an HTML DOM tree beside the isolated web preview. Explanations are generated from observed runtime events; a connected generative-AI tutor is not yet implemented.
 - [ ] **Phase 7 — Persistence and collaboration:** accounts, projects, autosave, sharing and deployment readiness.
 
 ## Phase 6 scope
@@ -46,7 +46,7 @@ See [docs/development.md](docs/development.md). The frontend runs at `http://loc
 
 ## Current limitations
 
-The IDE can execute Python locally in a Pyodide WebAssembly worker and preview HTML/CSS with JavaScript in a sandboxed opaque-origin iframe. C, C++, Java and R execution, cloud execution and a real shell are not enabled yet. The API process never executes submitted source.
+The IDE can execute Python locally in a Pyodide WebAssembly worker, replay captured Python execution events with condition and loop explanations, and preview HTML/CSS with JavaScript in a sandboxed opaque-origin iframe with a parsed DOM tree. C, C++, Java and R execution, cloud execution and a real shell are not enabled yet. The API process never executes submitted source.
 
 ## License
 
