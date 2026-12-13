@@ -94,7 +94,8 @@ _run_status = "success"
 try:
     _tree = ast.parse(_user_code, filename="main.py")
     _tree = ast.fix_missing_locations(_CVInstrument().visit(_tree))
-    exec(compile(_tree, "main.py", "exec"), {"__name__": "__main__"})
+    _cv_globals = {"__name__": "__main__", "_cv_condition": _cv_condition, "_cv_iter": _cv_iter}
+    exec(compile(_tree, "main.py", "exec"), _cv_globals)
 except BaseException as exc:
     _run_status = "error"
     _emit("exception.raised", {"type": type(exc).__name__, "message": str(exc)[:500]})
