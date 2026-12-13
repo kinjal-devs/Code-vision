@@ -6,14 +6,101 @@ type Language = "python" | "c" | "cpp" | "java" | "r" | "html" | "css" | "javasc
 type ProjectFile = { id: string; name: string; language: Language; content: string };
 type RuntimeEvent = { kind: string; sequence: number; source: { file: string; line: number | null }; payload: Record<string, unknown> };
 const samples: Record<Language, string> = {
-  python: "def greet(name):\n    message = f\"Hello, {name}!\"\n    print(message)\n    return message\n\nuser = \"CodeVision\"\ngreet(user)\n",
-  c: "#include <stdio.h>\n\nint main(void) {\n    int values[] = {4, 8, 12};\n    int total = 0;\n\n    for (int i = 0; i < 3; i++) {\n        total += values[i];\n    }\n\n    printf(\"Total: %d\\n\", total);\n    return 0;\n}\n",
-  cpp: "#include <iostream>\n#include <vector>\n\nint main() {\n    std::vector<int> values{4, 8, 12};\n    int total = 0;\n\n    for (int value : values) {\n        total += value;\n    }\n\n    std::cout << \"Total: \" << total << \"\\n\";\n    return 0;\n}\n",
-  java: "import java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<Integer> values = List.of(4, 8, 12);\n        int total = 0;\n\n        for (int value : values) {\n            total += value;\n        }\n\n        System.out.println(\"Total: \" + total);\n    }\n}\n",
-  r: "values <- c(4, 8, 12)\ntotal <- sum(values)\nmessage <- paste(\"Total:\", total)\nprint(message)\n",
-  html: "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <title>CodeVision preview</title>\n  </head>\n  <body>\n    <main class=\"card\">\n      <h1>Hello, CodeVision</h1>\n      <p>Your workspace is ready.</p>\n    </main>\n  </body>\n</html>\n",
-  css: ":root {\n  color-scheme: dark;\n  font-family: system-ui, sans-serif;\n}\n\n.card {\n  max-width: 36rem;\n  margin: 4rem auto;\n  padding: 2rem;\n  border: 1px solid #29435d;\n  border-radius: 1rem;\n}\n",
-  javascript: "const values = [4, 8, 12];\nlet total = 0;\n\nfor (const value of values) {\n  total += value;\n}\n\nconsole.log(`Total: ${total}`);\n"
+  python: "def greet(name):
+    message = f\"Hello, {name}!\"
+    print(message)
+    return message
+
+user = \"CodeVision\"
+greet(user)
+",
+  c: "#include <stdio.h>
+
+int main(void) {
+    int values[] = {4, 8, 12};
+    int total = 0;
+
+    for (int i = 0; i < 3; i++) {
+        total += values[i];
+    }
+
+    printf(\"Total: %d\
+\", total);
+    return 0;
+}
+",
+  cpp: "#include <iostream>
+#include <vector>
+
+int main() {
+    std::vector<int> values{4, 8, 12};
+    int total = 0;
+
+    for (int value : values) {
+        total += value;
+    }
+
+    std::cout << \"Total: \" << total << \"\
+\";
+    return 0;
+}
+",
+  java: "import java.util.List;
+
+public class Main {
+    public static void main(String[] args) {
+        List<Integer> values = List.of(4, 8, 12);
+        int total = 0;
+
+        for (int value : values) {
+            total += value;
+        }
+
+        System.out.println(\"Total: \" + total);
+    }
+}
+",
+  r: "values <- c(4, 8, 12)
+total <- sum(values)
+message <- paste(\"Total:\", total)
+print(message)
+",
+  html: "<!doctype html>
+<html lang=\"en\">
+  <head>
+    <meta charset=\"UTF-8\" />
+    <title>CodeVision preview</title>
+  </head>
+  <body>
+    <main class=\"card\">
+      <h1>Hello, CodeVision</h1>
+      <p>Your workspace is ready.</p>
+    </main>
+  </body>
+</html>
+",
+  css: ":root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+}
+
+.card {
+  max-width: 36rem;
+  margin: 4rem auto;
+  padding: 2rem;
+  border: 1px solid #29435d;
+  border-radius: 1rem;
+}
+",
+  javascript: "const values = [4, 8, 12];
+let total = 0;
+
+for (const value of values) {
+  total += value;
+}
+
+console.log(`Total: ${total}`);
+"
 };
 const languageLabels: Record<Language, string> = { python: "Python", c: "C", cpp: "C++", java: "Java", r: "R", html: "HTML", css: "CSS", javascript: "JavaScript" };
 const initialFiles: ProjectFile[] = [
@@ -25,8 +112,10 @@ const initialFiles: ProjectFile[] = [
 ];
 function buildPreviewDocument(files: ProjectFile[]): string {
   const html = files.find(file => file.language === "html")?.content || samples.html;
-  const css = files.filter(file => file.language === "css").map(file => file.content).join("\\n");
-  const js = files.filter(file => file.language === "javascript").map(file => file.content).join("\\n");
+  const css = files.filter(file => file.language === "css").map(file => file.content).join("\
+");
+  const js = files.filter(file => file.language === "javascript").map(file => file.content).join("\
+");
   const csp = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:;">';
   const bridge = `<script>
     (() => {
@@ -41,8 +130,12 @@ function buildPreviewDocument(files: ProjectFile[]): string {
       parent.postMessage({ __codevision: true, kind: "ready" }, "*");
     })();
   </script>`;
-  const styleTag = css ? `<style>\\n${css}\\n</style>` : "";
-  const scriptTag = js ? `<script>\\n${js.replace(/<\\/script/gi, "<\\\\/script")}\\n</script>` : "";
+  const styleTag = css ? `<style>\
+${css}\
+</style>` : "";
+  const scriptTag = js ? `<script>\
+${js.replace(/<\\/script/gi, "<\\\\/script")}\
+</script>` : "";
   let documentText = html;
   if (/<head[^>]*>/i.test(documentText)) documentText = documentText.replace(/<head[^>]*>/i, match => match + csp + styleTag + bridge);
   else documentText = csp + styleTag + bridge + documentText;
@@ -68,7 +161,11 @@ export default function App() {
   const [executionStatus, setExecutionStatus] = useState<"idle" | "loading" | "running" | "success" | "error" | "timeout">("idle");
   const [executionEvents, setExecutionEvents] = useState<RuntimeEvent[]>([]);
   const [executionOutput, setExecutionOutput] = useState<string[]>([]);
-  const [selectedEventIndex, setSelectedEventIndex] = useState(-1);\n  const [previewDocument, setPreviewDocument] = useState("");\n  const [previewOutput, setPreviewOutput] = useState<string[]>([]);\n  const [previewVersion, setPreviewVersion] = useState(0);\n  const previewFrameRef = useRef<HTMLIFrameElement | null>(null);
+  const [selectedEventIndex, setSelectedEventIndex] = useState(-1);
+  const [previewDocument, setPreviewDocument] = useState("");
+  const [previewOutput, setPreviewOutput] = useState<string[]>([]);
+  const [previewVersion, setPreviewVersion] = useState(0);
+  const previewFrameRef = useRef<HTMLIFrameElement | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -101,7 +198,8 @@ export default function App() {
   const updateContent = (content: string | undefined) => setFiles(current => current.map(file => file.id === activeId ? { ...file, content: content ?? "" } : file));
   const selectFile = (file: ProjectFile) => { setActiveId(file.id); setOpenIds(current => current.includes(file.id) ? current : [...current, file.id]); };
   const closeTab = (id: string) => { const next = openIds.filter(item => item !== id); setOpenIds(next); if (activeId === id) setActiveId(next[next.length - 1] ?? files[0].id); };
-  const addFile = () => { const name = `untitled-${files.length + 1}.py`; const file = { id: `file-${Date.now()}`, name, language: languageFor(name), content: "# Start writing your program here\n" }; setFiles(current => [...current, file]); selectFile(file); setNotice(`${name} added to this workspace`); };
+  const addFile = () => { const name = `untitled-${files.length + 1}.py`; const file = { id: `file-${Date.now()}`, name, language: languageFor(name), content: "# Start writing your program here
+" }; setFiles(current => [...current, file]); selectFile(file); setNotice(`${name} added to this workspace`); };
   const runProgram = () => {
     if (activeFile.language !== "python") { setNotice("Phase 3 currently runs Python in the browser. More language runners arrive in later phases."); return; }
     if (activeFile.content.length > 20000) { setNotice("This Phase 3 runner accepts source files up to 20,000 characters."); return; }
@@ -114,9 +212,11 @@ export default function App() {
       const data = message.data;
       if (data.type === "ready") {
         setExecutionStatus("running"); setNotice("Python runtime ready — executing locally in your browser.");
-        timeoutRef.current = setTimeout(() => { worker.terminate(); workerRef.current = null; setExecutionStatus("timeout"); setExecutionOutput(current => [...current, "\nExecution stopped: 8-second time limit reached."]); }, 8000);
+        timeoutRef.current = setTimeout(() => { worker.terminate(); workerRef.current = null; setExecutionStatus("timeout"); setExecutionOutput(current => [...current, "
+Execution stopped: 8-second time limit reached."]); }, 8000);
       } else if (data.type === "output") {
-        setExecutionOutput(current => [...current, String(data.text).slice(0, 10000)].join("").slice(0, 50000).split(/(?<=\n)/));
+        setExecutionOutput(current => [...current, String(data.text).slice(0, 10000)].join("").slice(0, 50000).split(/(?<=
+)/));
       } else if (data.type === "event") {
         setExecutionEvents(current => [...current.slice(-249), data.event as RuntimeEvent]);
       } else if (data.type === "finished") {

@@ -11,7 +11,9 @@ def test_execution_capabilities_expose_browser_python() -> None:
     assert payload["protocolVersion"] == "1.0.0"
     assert payload["browser"]["python"]["available"] is True
     assert payload["cloud"]["available"] is False
-\n\ndef test_execution_capabilities_expose_web_preview_and_native_status() -> None:
+
+
+def test_execution_capabilities_expose_web_preview_and_native_status() -> None:
     payload = client.get("/api/execution/capabilities").json()
     assert payload["browser"]["javascript"]["available"] is True
     assert payload["browser"]["html"]["available"] is True
