@@ -4,29 +4,28 @@
 
 CodeVision is a multi-language programming environment that turns program execution into an interactive visual experience.
 
-## Phase 1 — Foundation
+## Development phases
 
-This repository is being established as a modular monorepo for:
-
-- A React + TypeScript + Vite web application.
-- A FastAPI backend.
-- Shared, versioned execution-event contracts.
-- Language adapters for Python, C, C++, Java, R, and web technologies.
-- Secure browser and cloud execution modes.
-- PostgreSQL persistence and Redis-backed coordination.
+- [x] **Phase 1 — Foundation:** monorepo structure, React + TypeScript + Vite, FastAPI, shared event protocol, local infrastructure and CI.
+- [x] **Phase 2 — IDE workspace:** Monaco editor, file explorer, editable starter files, tabs, language-aware syntax highlighting, terminal/output/problems panels, and visualizer/preview workspaces.
+- [ ] **Phase 3 — Execution foundation:** safe local browser runtimes, cloud runner orchestration, execution sessions and event streaming.
+- [ ] **Phase 4 — Visual execution:** step controls, variable inspector, call stack, heap/data-structure views and timeline replay.
+- [ ] **Phase 5 — Language coverage:** Python, C, C++, Java, R, HTML, CSS and JavaScript adapters.
+- [ ] **Phase 6 — Debugging and learning tools:** breakpoints, watch expressions, explanations and guided lessons.
+- [ ] **Phase 7 — Persistence and collaboration:** accounts, projects, autosave, sharing and deployment readiness.
 
 ## Architecture principles
 
-1. Language adapters emit a common, versioned event protocol.
-2. The visualization layer is independent of language runtimes.
-3. Browser and cloud execution are separate capabilities behind one execution interface.
+1. Language adapters emit a common, versioned execution-event protocol.
+2. Visualization is independent of language runtimes.
+3. Browser and cloud execution are separate capabilities behind one interface.
 4. Untrusted code is never executed inside the API process.
-5. Runtime facts, inferred values, and unavailable data must be distinguished explicitly.
+5. Runtime facts, inferred values and unavailable data are distinguished explicitly.
 
 ## Repository layout
 
 ```text
-frontend/             React + TypeScript application
+frontend/             React + TypeScript IDE
 backend/              FastAPI application and API contracts
 language-engines/     Language-specific adapters and future CVL engine
 execution-runners/    Isolated runtime images and runner entrypoints
@@ -36,19 +35,13 @@ tests/                Cross-component tests
 docs/                 Architecture and engineering decisions
 ```
 
-## Development status
+## Run locally
 
-- [x] Phase 1 repository initialization
-- [x] Frontend and backend scaffolding
-- [x] Shared event protocol
-- [x] Local development infrastructure
-- [x] Foundation tests and documentation
+See [docs/development.md](docs/development.md). The frontend runs at `http://localhost:5173`.
 
-See [docs/architecture.md](docs/architecture.md), [docs/phase-1.md](docs/phase-1.md), [docs/development.md](docs/development.md), and [docs/security.md](docs/security.md).
+## Current limitations
 
-## Security notice
-
-Execution of user-submitted programs is not enabled by this foundation. Before enabling it, CodeVision must use isolated, disposable execution environments with strict CPU, memory, time, filesystem, process, and network restrictions.
+The Phase 2 IDE is an editor/workspace foundation. The Run control is intentionally informational: it does not claim to execute code. Browser preview, real terminal processes, cloud execution, and live visualization require the isolated runtime and event pipeline planned for later phases.
 
 ## License
 

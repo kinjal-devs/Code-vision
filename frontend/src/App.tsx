@@ -1,1 +1,77 @@
-import {Code2,GitBranch,Play,Terminal,Workflow,Boxes,Braces} from "lucide-react";const languages=["Python","C","C++","Java","R","HTML","CSS","JavaScript"];export default function App(){return <main className="shell"><header className="topbar"><a className="brand" href="#"><span className="brand-mark"><Code2 size={21}/></span><span>Code<span className="brand-accent">Vision</span></span></a><div className="top-meta"><span className="status-dot"/> Foundation workspace <span className="version">v0.1.0</span></div><button className="run-button" disabled><Play size={15}/> Run (coming soon)</button></header><section className="welcome"><div className="eyebrow"><span/> PHASE 1 · FOUNDATION</div><h1>See the logic.<br/><em>Understand the execution.</em></h1><p>CodeVision is a multi-language programming environment with visual execution, debugging and memory exploration.</p><div className="language-list">{languages.map(x=><span key={x}>{x}</span>)}</div></section><section className="workspace-preview"><div className="panel editor-panel"><div className="panel-heading"><span><Braces size={15}/> Workspace preview</span><span className="muted">main.py</span></div><div className="code-sample"><div><i>1</i><span><b className="kw">def</b> <b className="fn">main</b>():</span></div><div><i>2</i><span className="indent"><b className="name">total</b> = <b className="num">10</b> + <b className="num">20</b></span></div><div><i>3</i><span className="indent"><b className="fn">print</b>(total)</span></div><div><i>4</i><span/></div><div><i>5</i><span><b className="fn">main</b>()</span></div></div><div className="editor-foot"><GitBranch size={13}/> Event-driven architecture · Execution not enabled yet</div></div><div className="side-panels"><div className="panel mini-panel"><div className="panel-heading"><span><Boxes size={14}/> Runtime modules</span></div><div className="module-row"><span className="module-dot blue"/> Language adapters <small>planned</small></div><div className="module-row"><span className="module-dot violet"/> Event protocol <small>foundation</small></div><div className="module-row"><span className="module-dot green"/> Visualizer <small>planned</small></div></div><div className="panel mini-panel"><div className="panel-heading"><span><Workflow size={14}/> Execution timeline</span></div><div className="empty-state">Visualization will appear here<br/><small>after execution support is implemented</small></div></div></div></section><footer><span><Terminal size={13}/> CodeVision development build</span><span>Built in phases · Safety-first execution</span></footer></main>}
+import { useMemo, useState } from "react";
+import Editor from "@monaco-editor/react";
+import { Activity, AlertCircle, AppWindow, Braces, ChevronDown, ChevronRight, CircleHelp, Code2, Command, FileCode2, FilePlus2, Folder, FolderOpen, GitBranch, LayoutPanelLeft, Maximize2, PanelBottom, Play, Plus, Search, Settings2, Terminal, X, Zap } from "lucide-react";
+
+type Language = "python" | "c" | "cpp" | "java" | "r" | "html" | "css" | "javascript";
+type ProjectFile = { id: string; name: string; language: Language; content: string };
+const samples: Record<Language, string> = {
+  python: "def greet(name):\n    message = f\"Hello, {name}!\"\n    print(message)\n    return message\n\nuser = \"CodeVision\"\ngreet(user)\n",
+  c: "#include <stdio.h>\n\nint main(void) {\n    int values[] = {4, 8, 12};\n    int total = 0;\n\n    for (int i = 0; i < 3; i++) {\n        total += values[i];\n    }\n\n    printf(\"Total: %d\\n\", total);\n    return 0;\n}\n",
+  cpp: "#include <iostream>\n#include <vector>\n\nint main() {\n    std::vector<int> values{4, 8, 12};\n    int total = 0;\n\n    for (int value : values) {\n        total += value;\n    }\n\n    std::cout << \"Total: \" << total << \"\\n\";\n    return 0;\n}\n",
+  java: "import java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        List<Integer> values = List.of(4, 8, 12);\n        int total = 0;\n\n        for (int value : values) {\n            total += value;\n        }\n\n        System.out.println(\"Total: \" + total);\n    }\n}\n",
+  r: "values <- c(4, 8, 12)\ntotal <- sum(values)\nmessage <- paste(\"Total:\", total)\nprint(message)\n",
+  html: "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <title>CodeVision preview</title>\n  </head>\n  <body>\n    <main class=\"card\">\n      <h1>Hello, CodeVision</h1>\n      <p>Your workspace is ready.</p>\n    </main>\n  </body>\n</html>\n",
+  css: ":root {\n  color-scheme: dark;\n  font-family: system-ui, sans-serif;\n}\n\n.card {\n  max-width: 36rem;\n  margin: 4rem auto;\n  padding: 2rem;\n  border: 1px solid #29435d;\n  border-radius: 1rem;\n}\n",
+  javascript: "const values = [4, 8, 12];\nlet total = 0;\n\nfor (const value of values) {\n  total += value;\n}\n\nconsole.log(`Total: ${total}`);\n"
+};
+const languageLabels: Record<Language, string> = { python: "Python", c: "C", cpp: "C++", java: "Java", r: "R", html: "HTML", css: "CSS", javascript: "JavaScript" };
+const initialFiles: ProjectFile[] = [
+  { id: "main-py", name: "main.py", language: "python", content: samples.python },
+  { id: "main-cpp", name: "main.cpp", language: "cpp", content: samples.cpp },
+  { id: "index-html", name: "index.html", language: "html", content: samples.html },
+  { id: "styles-css", name: "styles.css", language: "css", content: samples.css },
+  { id: "app-js", name: "app.js", language: "javascript", content: samples.javascript }
+];
+function languageFor(name: string): Language {
+  const ext = name.split(".").pop()?.toLowerCase();
+  return ({ py: "python", c: "c", h: "c", cpp: "cpp", cc: "cpp", java: "java", r: "r", html: "html", htm: "html", css: "css", js: "javascript", mjs: "javascript", ts: "javascript", jsx: "javascript", tsx: "javascript" } as Record<string, Language>)[ext ?? ""] ?? "python";
+}
+export default function App() {
+  const [files, setFiles] = useState(initialFiles);
+  const [activeId, setActiveId] = useState("main-py");
+  const [openIds, setOpenIds] = useState(["main-py", "main-cpp", "index-html"]);
+  const [bottomTab, setBottomTab] = useState<"terminal" | "problems" | "output">("terminal");
+  const [rightTab, setRightTab] = useState<"visualizer" | "preview">("visualizer");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [bottomOpen, setBottomOpen] = useState(true);
+  const [notice, setNotice] = useState("");
+  const activeFile = files.find(file => file.id === activeId) ?? files[0];
+  const activeIndex = useMemo(() => Math.max(0, openIds.indexOf(activeId)), [openIds, activeId]);
+  const updateContent = (content: string | undefined) => setFiles(current => current.map(file => file.id === activeId ? { ...file, content: content ?? "" } : file));
+  const selectFile = (file: ProjectFile) => { setActiveId(file.id); setOpenIds(current => current.includes(file.id) ? current : [...current, file.id]); };
+  const closeTab = (id: string) => { const next = openIds.filter(item => item !== id); setOpenIds(next); if (activeId === id) setActiveId(next[next.length - 1] ?? files[0].id); };
+  const addFile = () => { const name = `untitled-${files.length + 1}.py`; const file = { id: `file-${Date.now()}`, name, language: languageFor(name), content: "# Start writing your program here\n" }; setFiles(current => [...current, file]); selectFile(file); setNotice(`${name} added to this workspace`); };
+  const notifyRun = () => { setBottomTab("terminal"); setBottomOpen(true); setNotice("Execution is not enabled yet. The secure runtime is planned for a later phase."); };
+  const copyCode = async () => { try { await navigator.clipboard.writeText(activeFile.content); setNotice("Code copied to clipboard"); } catch { setNotice("Clipboard access is unavailable in this browser"); } };
+  return <main className="ide-shell">
+    <header className="ide-topbar">
+      <a className="ide-brand" href="#"><span className="brand-icon"><Code2 size={19}/></span><span>Code<span>Vision</span></span></a>
+      <div className="project-crumb"><ChevronRight size={13}/><span>My workspace</span><ChevronRight size={13}/><strong>visual-lab</strong><span className="saved-dot"/> <small>All changes local</small></div>
+      <div className="top-actions"><button className="icon-button mobile-sidebar" title="Toggle files" onClick={() => setSidebarOpen(!sidebarOpen)}><LayoutPanelLeft size={16}/></button><button className="icon-button" title="Settings"><Settings2 size={16}/></button><button className="run-ide" onClick={notifyRun}><Play size={14} fill="currentColor"/> Run <span>⌘ ↵</span></button></div>
+    </header>
+    <div className="ide-body">
+      {sidebarOpen && <aside className="file-sidebar">
+        <div className="side-heading"><span>EXPLORER</span><div><button className="tiny-icon" title="New file" onClick={addFile}><FilePlus2 size={15}/></button><button className="tiny-icon" title="Search files"><Search size={14}/></button></div></div>
+        <div className="project-root"><ChevronDown size={14}/><FolderOpen size={15}/><strong>VISUAL-LAB</strong><button className="tiny-icon root-add" onClick={addFile} title="Add file"><Plus size={14}/></button></div>
+        <div className="file-list">{files.map(file => <button key={file.id} className={`file-item ${activeId === file.id ? "selected" : ""}`} onClick={() => selectFile(file)}><FileCode2 size={15} className={`file-type ${file.language}`}/><span>{file.name}</span>{openIds.includes(file.id) && <i/>}</button>)}</div>
+        <div className="sidebar-bottom"><div className="side-heading"><span>OUTLINE</span><ChevronRight size={13}/></div><div className="outline-empty">Symbols will appear here<br/>as your code grows.</div></div>
+      </aside>}
+      <section className="main-workspace">
+        <div className="tab-strip">{openIds.map(id => { const file = files.find(item => item.id === id); if (!file) return null; return <div key={id} className={`editor-tab ${activeId === id ? "active" : ""}`}><button onClick={() => setActiveId(id)}><FileCode2 size={14}/>{file.name}</button><button className="tab-close" title={`Close ${file.name}`} onClick={() => closeTab(id)}><X size={13}/></button></div>; })}<button className="tab-add" onClick={addFile} title="New file"><Plus size={15}/></button><div className="tab-spacer"/><button className="icon-button" title="Copy code" onClick={copyCode}><Command size={14}/></button></div>
+        <div className="editor-toolbar"><div className="breadcrumb"><span>visual-lab</span><ChevronRight size={12}/><strong>{activeFile.name}</strong></div><div className="editor-tools"><span className="language-pill">{languageLabels[activeFile.language]}</span><button className="icon-button" title="Editor layout"><Maximize2 size={14}/></button></div></div>
+        <div className="editor-canvas"><Editor key={activeFile.id} height="100%" language={activeFile.language} value={activeFile.content} onChange={updateContent} theme="vs-dark" options={{automaticLayout:true,minimap:{enabled:false},fontSize:14,lineHeight:24,fontFamily:"'JetBrains Mono', 'SFMono-Regular', Consolas, monospace",fontLigatures:true,scrollBeyondLastLine:false,wordWrap:"on",padding:{top:18,bottom:18},renderLineHighlight:"all",smoothScrolling:true,cursorBlinking:"smooth",bracketPairColorization:{enabled:true},guides:{indentation:true,highlightActiveIndentation:true},suggest:{showWords:true},tabSize:2}} loading={<div className="editor-loading">Loading editor workspace…</div>}/></div>
+        {bottomOpen && <section className="bottom-panel"><div className="bottom-tabs"><button className={bottomTab === "terminal" ? "chosen" : ""} onClick={() => setBottomTab("terminal")}><Terminal size={14}/> TERMINAL</button><button className={bottomTab === "problems" ? "chosen" : ""} onClick={() => setBottomTab("problems")}><AlertCircle size={14}/> PROBLEMS <span className="count">0</span></button><button className={bottomTab === "output" ? "chosen" : ""} onClick={() => setBottomTab("output")}><Activity size={14}/> OUTPUT</button><div className="bottom-fill"/><button className="tiny-icon" title="Hide panel" onClick={() => setBottomOpen(false)}><X size={14}/></button></div>
+          <div className="terminal-content">{bottomTab === "terminal" ? <><div className="terminal-line"><span className="terminal-prompt">cv</span><span className="terminal-path">~/visual-lab</span><span className="terminal-symbol">$</span><span>Ready for your next idea.</span></div><div className="terminal-hint">The integrated terminal will connect to local and cloud runners in a later phase.</div></> : bottomTab === "problems" ? <div className="panel-empty"><AlertCircle size={17}/> No problems detected in the workspace.</div> : <div className="panel-empty"><Terminal size={17}/> No program output yet. Run support arrives with the execution engine.</div>}</div>
+        </section>}
+        {!bottomOpen && <button className="show-bottom" onClick={() => setBottomOpen(true)}><PanelBottom size={14}/> Show panel</button>}
+        <div className="statusbar"><span><GitBranch size={12}/> main*</span><span>UTF-8</span><span>{activeFile.language.toUpperCase()}</span><span>Ln 1, Col 1</span><span className="status-spacer"/><span><Zap size={12}/> CodeVision IDE · Phase 2</span></div>
+      </section>
+      <aside className="inspector">
+        <div className="inspector-tabs"><button className={rightTab === "visualizer" ? "active" : ""} onClick={() => setRightTab("visualizer")}><Activity size={14}/> VISUALIZER</button><button className={rightTab === "preview" ? "active" : ""} onClick={() => setRightTab("preview")}><AppWindow size={14}/> PREVIEW</button></div>
+        {rightTab === "visualizer" ? <div className="inspector-content"><div className="inspector-title"><div><span className="live-dot"/> EXECUTION MAP</div><span className="coming">AWAITING RUNTIME</span></div><div className="visual-empty"><div className="visual-icon"><Braces size={25}/></div><strong>Your program, visualized.</strong><p>Step through code to see variables, function calls, loops and data structures update in real time.</p><div className="visual-preview"><div className="preview-node"><span>01</span><div><b>Source code</b><small>Editor input</small></div></div><div className="node-connector"/><div className="preview-node muted-node"><span>02</span><div><b>Execution events</b><small>Runtime adapter</small></div></div><div className="node-connector"/><div className="preview-node muted-node"><span>03</span><div><b>Visual state</b><small>Timeline + memory</small></div></div></div><div className="visual-note"><CircleHelp size={14}/> Visualization activates when a runtime emits events.</div></div></div> : <div className="preview-pane"><div className="preview-placeholder"><AppWindow size={25}/><strong>Live preview</strong><p>HTML and CSS preview will be connected to a sandboxed browser frame in a later phase.</p></div></div>}
+        <div className="inspector-footer"><span>EVENT PROTOCOL</span><b>v1.0.0</b></div>
+      </aside>
+    </div>
+    {notice && <div className="toast" role="status">{notice}<button onClick={() => setNotice("")}><X size={13}/></button></div>}
+  </main>;
+}
