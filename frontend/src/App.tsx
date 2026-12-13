@@ -95,6 +95,23 @@ export default function App() {
   const closeTab = (id: string) => { const next = openIds.filter(item => item !== id); setOpenIds(next); if (activeId === id) setActiveId(next[next.length - 1] ?? files[0].id); };
   const addFile = () => { const name = `untitled-${files.length + 1}.py`; const file = { id: `file-${Date.now()}`, name, language: languageFor(name), content: "# Start writing your program here\n" }; setFiles(current => [...current, file]); selectFile(file); setNotice(`${name} added to this workspace`); };
   const runProgram = () => {
+    if (activeFile.language === "html" || activeFile.language === "css" || activeFile.language === "javascript") {
+      setPreviewOutput([]);
+      setExecutionOutput([]);
+      setExecutionStatus("loading");
+      setRightTab("preview");
+      setPreviewDocument(buildPreviewDocument(files));
+      setPreviewVersion(current => current + 1);
+      setBottomTab("output");
+      setBottomOpen(true);
+      setNotice("Building isolated HTML/CSS/JavaScript preview…");
+      return;
+    }
+    if (activeFile.language !== "python") {
+      setExecutionStatus("idle");
+      setNotice(`${languageLabels[activeFile.language]} runner is not enabled yet. Native-language execution requires the hardened disposable runner service.`);
+      return;
+    }
     if (activeFile.language !== "python") { setNotice("Phase 3 currently runs Python in the browser. More language runners arrive in later phases."); return; }
     if (activeFile.content.length > 20000) { setNotice("This Phase 3 runner accepts source files up to 20,000 characters."); return; }
     workerRef.current?.terminate();
