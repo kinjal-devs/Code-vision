@@ -72,7 +72,8 @@ export function ExecutionTutor({ event, index, total, onPrevious, onNext, onPlay
   onPrevious: () => void; onNext: () => void; onPlay: () => void; onPause: () => void; onReset: () => void; playing: boolean;
 }) {
   const p = event?.payload ?? {};
-  return <section className="inspector-section tutor-panel">\n    <VisualExecutionMap event={event} variables={variables} />
+  return <section className="inspector-section tutor-panel">
+    <VisualExecutionMap event={event} variables={variables} />
     <div className="section-heading"><strong>STEP-BY-STEP TUTOR</strong><span>{total ? `STEP ${index + 1} / ${total}` : "WAITING"}</span></div>
     <div className="tutor-controls">
       <button onClick={onReset} disabled={!total} title="Reset replay">↺</button>
