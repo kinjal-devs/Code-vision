@@ -1,0 +1,1 @@
+{"name":"codevision","private":true,"version":"0.1.0","workspaces":["frontend"],"scripts":{"dev":"npm --workspace frontend run dev","build":"npm --workspace frontend run build","typecheck":"npm --workspace frontend run typecheck","test":"npm --workspace frontend run test"},"engines":{"node":">=20.19.0"}}
