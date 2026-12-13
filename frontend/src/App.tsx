@@ -86,6 +86,21 @@ export default function App() {
     return stack;
   }, []);
   useEffect(() => {
+    if (!editorRef.current) return;
+    breakpointDecorationsRef.current = editorRef.current.deltaDecorations(
+      breakpointDecorationsRef.current,
+      breakpoints.map(line => ({
+        range: { startLineNumber: line, startColumn: 1, endLineNumber: line, endColumn: 1 },
+        options: {
+          isWholeLine: true,
+          glyphMarginClassName: "cv-breakpoint-glyph",
+          className: "cv-breakpoint-line",
+          overviewRuler: { color: "#ef6b75", position: 2 }
+        }
+      }))
+    );
+  }, [breakpoints, activeId]);
+  useEffect(() => {
     const receivePreviewMessage = (event: MessageEvent) => {
       if (event.source !== previewFrameRef.current?.contentWindow || event.data?.__codevision !== true) return;
       if (event.data.kind === "console") {
