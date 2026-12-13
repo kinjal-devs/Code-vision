@@ -157,7 +157,7 @@ export default function App() {
     if (activeFile.content.length > 20000) { setNotice("This Phase 3 runner accepts source files up to 20,000 characters."); return; }
     workerRef.current?.terminate();
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    setExecutionEvents([]); setSelectedEventIndex(-1); setExecutionOutput([]); setExecutionStatus("loading");
+    setIsReplayPlaying(false); setExecutionEvents([]); setSelectedEventIndex(-1); setExecutionOutput([]); setExecutionStatus("loading");
     setBottomTab("terminal"); setBottomOpen(true); setNotice("Starting isolated Python WebAssembly runtime…");
     const worker = new Worker("/python.worker.js"); workerRef.current = worker;
     worker.onmessage = (message: MessageEvent) => {
