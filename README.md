@@ -10,7 +10,7 @@ CodeVision is a multi-language programming environment that turns program execut
 - [x] **Phase 2 — IDE workspace:** Monaco editor, file explorer, editable starter files, tabs, language-aware syntax highlighting, terminal/output/problems panels, and visualizer/preview workspaces.
 - [x] **Phase 3 — Execution foundation (browser):** Python WebAssembly worker, bounded execution, stdout/stderr capture, runtime event streaming and capability API. Cloud runner remains disabled until hardened disposable infrastructure is deployed.
 - [x] **Phase 4 — Visual execution foundation:** event replay controls, selectable timeline, variable snapshots, call-stack view and responsive visualizer workbench. Replay inspects captured events; true runtime pausing and heap graphs remain future enhancements.
-- [ ] **Phase 5 — Language coverage:** Python, C, C++, Java, R, HTML, CSS and JavaScript adapters.
+- [x] **Phase 5 — Web language coverage:** isolated HTML/CSS preview, JavaScript execution inside a sandboxed opaque-origin iframe, console/error forwarding, and explicit runtime capability reporting.\n- [ ] **Phase 5b — Native language runners:** C, C++, Java and R need dedicated disposable runtime containers; these are deliberately reported as unavailable until that secure runner infrastructure exists.
 - [ ] **Phase 6 — Debugging and learning tools:** breakpoints, watch expressions, explanations and guided lessons.
 - [ ] **Phase 7 — Persistence and collaboration:** accounts, projects, autosave, sharing and deployment readiness.
 
@@ -41,7 +41,7 @@ See [docs/development.md](docs/development.md). The frontend runs at `http://loc
 
 ## Current limitations
 
-The IDE can now execute Python locally in a Pyodide WebAssembly worker and stream observed line, variable, function and loop events. C, C++, Java and R execution, cloud execution, browser preview and a real shell are not enabled yet. The API process never executes submitted source.
+The IDE can execute Python locally in a Pyodide WebAssembly worker and preview HTML/CSS with JavaScript in a sandboxed opaque-origin iframe. C, C++, Java and R execution, cloud execution and a real shell are not enabled yet. The API process never executes submitted source.
 
 ## License
 

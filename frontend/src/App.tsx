@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
-import { Activity, AlertCircle, AppWindow, Braces, ChevronDown, ChevronRight, CircleHelp, Code2, Command, FileCode2, FilePlus2, FolderOpen, GitBranch, LayoutPanelLeft, Maximize2, PanelBottom, Play, Plus, Search, Settings2, Terminal, X, Zap } from "lucide-react";
+import { Activity, AlertCircle, AppWindow, ChevronDown, ChevronRight, Code2, Command, FileCode2, FilePlus2, FolderOpen, GitBranch, LayoutPanelLeft, Maximize2, PanelBottom, Play, Plus, Search, Settings2, Terminal, X, Zap } from "lucide-react";
 
 type Language = "python" | "c" | "cpp" | "java" | "r" | "html" | "css" | "javascript";
 type ProjectFile = { id: string; name: string; language: Language; content: string };
@@ -23,6 +23,35 @@ const initialFiles: ProjectFile[] = [
   { id: "styles-css", name: "styles.css", language: "css", content: samples.css },
   { id: "app-js", name: "app.js", language: "javascript", content: samples.javascript }
 ];
+function buildPreviewDocument(files: ProjectFile[]): string {
+  const html = files.find(file => file.language === "html")?.content || samples.html;
+  const css = files.filter(file => file.language === "css").map(file => file.content).join("\\n");
+  const js = files.filter(file => file.language === "javascript").map(file => file.content).join("\\n");
+  const csp = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:;">';
+  const bridge = `<script>
+    (() => {
+      const send = (level, args) => parent.postMessage({ __codevision: true, kind: "console", level, text: args.map(value => {
+        try { return typeof value === "string" ? value : JSON.stringify(value); } catch { return String(value); }
+      }).join(" ") }, "*");
+      ["log", "info", "warn", "error"].forEach(level => {
+        const original = console[level].bind(console);
+        console[level] = (...args) => { send(level, args); original(...args); };
+      });
+      addEventListener("error", event => send("error", [event.message]));
+      parent.postMessage({ __codevision: true, kind: "ready" }, "*");
+    })();
+  </script>`;
+  const styleTag = css ? `<style>\\n${css}\\n</style>` : "";
+  const scriptTag = js ? `<script>\\n${js.replace(/<\\/script/gi, "<\\\\/script")}\\n</script>` : "";
+  let documentText = html;
+  if (/<head[^>]*>/i.test(documentText)) documentText = documentText.replace(/<head[^>]*>/i, match => match + csp + styleTag + bridge);
+  else documentText = csp + styleTag + bridge + documentText;
+  if (scriptTag) {
+    if (/<\\/body>/i.test(documentText)) documentText = documentText.replace(/<\\/body>/i, scriptTag + "</body>");
+    else documentText += scriptTag;
+  }
+  return documentText;
+}
 function languageFor(name: string): Language {
   const ext = name.split(".").pop()?.toLowerCase();
   return ({ py: "python", c: "c", h: "c", cpp: "cpp", cc: "cpp", java: "java", r: "r", html: "html", htm: "html", css: "css", js: "javascript", mjs: "javascript", ts: "javascript", jsx: "javascript", tsx: "javascript" } as Record<string, Language>)[ext ?? ""] ?? "python";
@@ -39,7 +68,7 @@ export default function App() {
   const [executionStatus, setExecutionStatus] = useState<"idle" | "loading" | "running" | "success" | "error" | "timeout">("idle");
   const [executionEvents, setExecutionEvents] = useState<RuntimeEvent[]>([]);
   const [executionOutput, setExecutionOutput] = useState<string[]>([]);
-  const [selectedEventIndex, setSelectedEventIndex] = useState(-1);
+  const [selectedEventIndex, setSelectedEventIndex] = useState(-1);\n  const [previewDocument, setPreviewDocument] = useState("");\n  const [previewOutput, setPreviewOutput] = useState<string[]>([]);\n  const [previewVersion, setPreviewVersion] = useState(0);\n  const previewFrameRef = useRef<HTMLIFrameElement | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -55,6 +84,19 @@ export default function App() {
     if (event.kind === "function.entered" && name) stack.push(name);
     if (event.kind === "function.exited" && name) { const index = stack.lastIndexOf(name); if (index >= 0) stack.splice(index, 1); }
     return stack;
+  }, []);
+  useEffect(() => {
+    const receivePreviewMessage = (event: MessageEvent) => {
+      if (event.source !== previewFrameRef.current?.contentWindow || event.data?.__codevision !== true) return;
+      if (event.data.kind === "console") {
+        setPreviewOutput(current => [...current.slice(-99), `[${String(event.data.level).toUpperCase()}] ${String(event.data.text).slice(0, 2000)}`]);
+      } else if (event.data.kind === "ready") {
+        setExecutionStatus("success");
+        setNotice("Preview ready — JavaScript runs inside an isolated browser frame.");
+      }
+    };
+    window.addEventListener("message", receivePreviewMessage);
+    return () => window.removeEventListener("message", receivePreviewMessage);
   }, []);
   const updateContent = (content: string | undefined) => setFiles(current => current.map(file => file.id === activeId ? { ...file, content: content ?? "" } : file));
   const selectFile = (file: ProjectFile) => { setActiveId(file.id); setOpenIds(current => current.includes(file.id) ? current : [...current, file.id]); };
@@ -111,10 +153,10 @@ export default function App() {
         <div className="editor-toolbar"><div className="breadcrumb"><span>visual-lab</span><ChevronRight size={12}/><strong>{activeFile.name}</strong></div><div className="editor-tools"><span className="language-pill">{languageLabels[activeFile.language]}</span><button className="icon-button" title="Editor layout"><Maximize2 size={14}/></button></div></div>
         <div className="editor-canvas"><Editor key={activeFile.id} height="100%" language={activeFile.language} value={activeFile.content} onChange={updateContent} theme="vs-dark" options={{automaticLayout:true,minimap:{enabled:false},fontSize:14,lineHeight:24,fontFamily:"'JetBrains Mono', 'SFMono-Regular', Consolas, monospace",fontLigatures:true,scrollBeyondLastLine:false,wordWrap:"on",padding:{top:18,bottom:18},renderLineHighlight:"all",smoothScrolling:true,cursorBlinking:"smooth",bracketPairColorization:{enabled:true},guides:{indentation:true,highlightActiveIndentation:true},suggest:{showWords:true},tabSize:2}} loading={<div className="editor-loading">Loading editor workspace…</div>}/></div>
         {bottomOpen && <section className="bottom-panel"><div className="bottom-tabs"><button className={bottomTab === "terminal" ? "chosen" : ""} onClick={() => setBottomTab("terminal")}><Terminal size={14}/> TERMINAL</button><button className={bottomTab === "problems" ? "chosen" : ""} onClick={() => setBottomTab("problems")}><AlertCircle size={14}/> PROBLEMS <span className="count">0</span></button><button className={bottomTab === "output" ? "chosen" : ""} onClick={() => setBottomTab("output")}><Activity size={14}/> OUTPUT</button><div className="bottom-fill"/><button className="tiny-icon" title="Hide panel" onClick={() => setBottomOpen(false)}><X size={14}/></button></div>
-          <div className="terminal-content">{bottomTab === "terminal" || bottomTab === "output" ? <><div className="terminal-line"><span className="terminal-prompt">cv</span><span className="terminal-path">~/visual-lab</span><span className="terminal-symbol">$</span><span>{executionStatus === "loading" ? "Loading Python WebAssembly…" : executionStatus === "running" ? "Running main.py…" : executionStatus === "success" ? "Process finished successfully." : executionStatus === "error" ? "Process finished with errors." : executionStatus === "timeout" ? "Execution timed out." : "Ready — press Run to execute main.py."}</span></div><div className="runtime-output">{executionOutput.length ? executionOutput.map((line, index) => <div key={index}>{line}</div>) : <div className="terminal-hint">Python runs in a browser WebAssembly worker. No source code is sent to the CodeVision API.</div>}</div></> : <div className="panel-empty"><AlertCircle size={17}/> {executionEvents.length ? `${executionEvents.length} runtime events captured.` : "No problems reported by the runtime."}</div>}</div>
+          <div className="terminal-content">{bottomTab === "terminal" || bottomTab === "output" ? <><div className="terminal-line"><span className="terminal-prompt">cv</span><span className="terminal-path">~/visual-lab</span><span className="terminal-symbol">$</span><span>{executionStatus === "loading" ? "Loading Python WebAssembly…" : executionStatus === "running" ? "Running main.py…" : executionStatus === "success" ? "Process finished successfully." : executionStatus === "error" ? "Process finished with errors." : executionStatus === "timeout" ? "Execution timed out." : "Ready — press Run to execute main.py."}</span></div><div className="runtime-output">{executionOutput.length || previewOutput.length ? [...executionOutput, ...previewOutput].map((line, index) => <div key={index}>{line}</div>) : <div className="terminal-hint">Python runs in a browser WebAssembly worker. HTML/CSS/JavaScript preview runs in an isolated sandboxed frame. No source code is sent to the CodeVision API.</div>}</div></> : <div className="panel-empty"><AlertCircle size={17}/> {executionEvents.length ? `${executionEvents.length} runtime events captured.` : "No problems reported by the runtime."}</div>}</div>
         </section>}
         {!bottomOpen && <button className="show-bottom" onClick={() => setBottomOpen(true)}><PanelBottom size={14}/> Show panel</button>}
-        <div className="statusbar"><span><GitBranch size={12}/> main*</span><span>UTF-8</span><span>{activeFile.language.toUpperCase()}</span><span>Ln 1, Col 1</span><span className="status-spacer"/><span><Zap size={12}/> CodeVision IDE · Phase 4</span></div>
+        <div className="statusbar"><span><GitBranch size={12}/> main*</span><span>UTF-8</span><span>{activeFile.language.toUpperCase()}</span><span>Ln 1, Col 1</span><span className="status-spacer"/><span><Zap size={12}/> CodeVision IDE · Phase 5</span></div>
       </section>
       <aside className="inspector">
         <div className="inspector-tabs"><button className={rightTab === "visualizer" ? "active" : ""} onClick={() => setRightTab("visualizer")}><Activity size={14}/> VISUALIZER</button><button className={rightTab === "preview" ? "active" : ""} onClick={() => setRightTab("preview")}><AppWindow size={14}/> PREVIEW</button></div>
@@ -137,7 +179,7 @@ export default function App() {
             </section>
             <div className="visualizer-footnote">Replay inspects captured events; it does not pause or rewind the Python process.</div>
           </div>
-        </div> : <div className="preview-pane"><div className="preview-placeholder"><AppWindow size={25}/><strong>Live preview</strong><p>HTML and CSS preview will be connected to a sandboxed browser frame in a later phase.</p></div></div>}
+        </div> : <div className="preview-pane">{previewDocument ? <iframe key={previewVersion} ref={previewFrameRef} className="live-preview-frame" title="CodeVision live preview" sandbox="allow-scripts" srcDoc={previewDocument}/> : <div className="preview-placeholder"><AppWindow size={25}/><strong>Live preview</strong><p>Open an HTML, CSS or JavaScript file and press Run to refresh the isolated preview.</p></div>}</div>}
         <div className="inspector-footer"><span>EVENT PROTOCOL</span><b>v1.0.0</b></div>
       </aside>
     </div>

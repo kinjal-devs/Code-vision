@@ -17,7 +17,7 @@ async def execution_capabilities() -> dict:
                 "limits": {"sourceCharacters": 20000, "executionSeconds": 8, "events": 2500},
             }
         },
-        "cloud": {
+        "native": {\n            "c": {"available": False, "reason": "Requires a hardened disposable native-code runner."},\n            "cpp": {"available": False, "reason": "Requires a hardened disposable native-code runner."},\n            "java": {"available": False, "reason": "Requires a hardened disposable JVM runner."},\n            "r": {"available": False, "reason": "Requires a hardened disposable R runtime."},\n        },\n        "cloud": {
             "available": False,
             "reason": "A hardened disposable runner service is required before cloud execution can be enabled.",
         },
