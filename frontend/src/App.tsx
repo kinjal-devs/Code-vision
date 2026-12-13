@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
+import { ExecutionTutor, HtmlDomTree } from "./LearningPanels";
 import type { editor as MonacoEditor } from "monaco-editor";
 import { Activity, AlertCircle, AppWindow, ChevronDown, ChevronRight, Code2, Command, FileCode2, FilePlus2, FolderOpen, GitBranch, LayoutPanelLeft, Maximize2, PanelBottom, Play, Plus, Search, Settings2, Terminal, X, Zap } from "lucide-react";
 
@@ -58,6 +59,7 @@ export default function App() {
   const [executionEvents, setExecutionEvents] = useState<RuntimeEvent[]>([]);
   const [executionOutput, setExecutionOutput] = useState<string[]>([]);
   const [selectedEventIndex, setSelectedEventIndex] = useState(-1);
+  const [isReplayPlaying, setIsReplayPlaying] = useState(false);
   const [previewDocument, setPreviewDocument] = useState("");
   const [previewOutput, setPreviewOutput] = useState<string[]>([]);
   const [previewVersion, setPreviewVersion] = useState(0);
@@ -113,6 +115,22 @@ export default function App() {
     window.addEventListener("message", receivePreviewMessage);
     return () => window.removeEventListener("message", receivePreviewMessage);
   }, []);
+  useEffect(() => {
+    if (!isReplayPlaying || executionEvents.length < 1) return;
+    const timer = window.setInterval(() => {
+      setSelectedEventIndex(current => {
+        const currentIndex = current < 0 ? executionEvents.length - 1 : current;
+        if (currentIndex >= executionEvents.length - 1) { setIsReplayPlaying(false); return currentIndex; }
+        return currentIndex + 1;
+      });
+    }, 900);
+    return () => window.clearInterval(timer);
+  }, [isReplayPlaying, executionEvents.length]);
+  useEffect(() => {
+    if (!selectedEvent?.source.line || !editorRef.current) return;
+    editorRef.current.revealLineInCenter(selectedEvent.source.line);
+    editorRef.current.setPosition({ lineNumber: selectedEvent.source.line, column: 1 });
+  }, [timelineIndex, selectedEvent?.source.line]);
   const updateContent = (content: string | undefined) => setFiles(current => current.map(file => file.id === activeId ? { ...file, content: content ?? "" } : file));
   const selectFile = (file: ProjectFile) => { setActiveId(file.id); setOpenIds(current => current.includes(file.id) ? current : [...current, file.id]); };
   const closeTab = (id: string) => { const next = openIds.filter(item => item !== id); setOpenIds(next); if (activeId === id) setActiveId(next[next.length - 1] ?? files[0].id); };
@@ -200,10 +218,17 @@ export default function App() {
           <div className="inspector-title"><div><span className={executionStatus === "running" ? "live-dot active" : "live-dot"}/> EXECUTION MAP</div><span className="coming">{executionEvents.length ? `${executionEvents.length} EVENTS` : "READY TO RUN"}</span></div>
           <div className="visualizer-workbench">
             <div className="replay-toolbar"><div><span className="replay-label">EVENT REPLAY</span><strong>{timelineIndex >= 0 ? `${timelineIndex + 1} / ${executionEvents.length}` : "— / —"}</strong></div>
-              <div className="replay-actions"><button title="Previous event" disabled={timelineIndex <= 0} onClick={() => setSelectedEventIndex(Math.max(0, timelineIndex - 1))}>‹</button><button title="Follow latest event" onClick={() => setSelectedEventIndex(-1)}>LIVE</button><button title="Next event" disabled={timelineIndex < 0 || timelineIndex >= executionEvents.length - 1} onClick={() => setSelectedEventIndex(Math.min(executionEvents.length - 1, timelineIndex + 1))}>›</button></div>
+              <div className="replay-actions"><button title="Previous event" disabled={timelineIndex <= 0} onClick={() => { setIsReplayPlaying(false); setSelectedEventIndex(Math.max(0, timelineIndex - 1)); }}>‹</button><button title="Follow latest event" onClick={() => { setIsReplayPlaying(false); setSelectedEventIndex(-1); }}>LIVE</button><button title="Next event" disabled={timelineIndex < 0 || timelineIndex >= executionEvents.length - 1} onClick={() => { setIsReplayPlaying(false); setSelectedEventIndex(Math.min(executionEvents.length - 1, timelineIndex + 1)); }}>›</button></div>
             </div>
             <div className="timeline-track"><div style={{width: executionEvents.length > 1 ? `${Math.max(0, timelineIndex) / (executionEvents.length - 1) * 100}%` : executionEvents.length ? "100%" : "0%"}}/></div>
             <div className="current-event-card"><div className="event-card-top"><span>{selectedEvent ? selectedEvent.kind.replaceAll(".", " ") : "Waiting for execution"}</span><small>{selectedEvent?.source.line ? `LINE ${selectedEvent.source.line}` : "NO LINE"}</small></div><p>{selectedEvent ? JSON.stringify(selectedEvent.payload) : "Press Run to capture execution events. Use the arrows to inspect the event history."}</p></div>
+            <ExecutionTutor event={selectedEvent} index={Math.max(0, timelineIndex)} total={executionEvents.length}
+              onPrevious={() => { setIsReplayPlaying(false); setSelectedEventIndex(Math.max(0, timelineIndex - 1)); }}
+              onNext={() => { setIsReplayPlaying(false); setSelectedEventIndex(Math.min(executionEvents.length - 1, timelineIndex + 1)); }}
+              onPlay={() => { setSelectedEventIndex(0); setIsReplayPlaying(true); }}
+              onPause={() => setIsReplayPlaying(false)}
+              onReset={() => { setIsReplayPlaying(false); setSelectedEventIndex(executionEvents.length ? 0 : -1); }}
+              playing={isReplayPlaying} />
             <section className="inspector-section"><div className="section-heading"><strong>VARIABLES</strong><span>{Object.keys(variableSnapshot).length} tracked</span></div>
               {Object.entries(variableSnapshot).length ? <div className="variable-list">{Object.entries(variableSnapshot).map(([name, value]) => <div className="variable-row" key={name}><b>{name}</b><code>{value}</code></div>)}</div> : <div className="section-empty">Variable changes will appear here.</div>}
             </section>
@@ -219,7 +244,7 @@ export default function App() {
             <section className="inspector-section"><div className="section-heading"><strong>GUIDED LESSONS</strong><span>{completedLessons.length}/3 complete</span></div>{lessons.map(lesson => <div className="lesson-row" key={lesson.id}><div><b>{lesson.title}</b><p>{lesson.description}</p></div><button className={completedLessons.includes(lesson.id) ? "lesson-done" : ""} onClick={() => setCompletedLessons(current => current.includes(lesson.id) ? current.filter(id => id !== lesson.id) : [...current, lesson.id])}>{completedLessons.includes(lesson.id) ? "Done" : "Mark done"}</button></div>)}</section>
             <div className="visualizer-footnote">Phase 6 adds editor breakpoints, variable watches, event explanations and guided lessons. Breakpoints are markers only; true pause/step debugging requires runtime instrumentation.</div>
           </div>
-        </div> : <div className="preview-pane">{previewDocument ? <iframe key={previewVersion} ref={previewFrameRef} className="live-preview-frame" title="CodeVision live preview" sandbox="allow-scripts" srcDoc={previewDocument}/> : <div className="preview-placeholder"><AppWindow size={25}/><strong>Live preview</strong><p>Open an HTML, CSS or JavaScript file and press Run to refresh the isolated preview.</p></div>}</div>}
+        </div> : <div className="preview-pane">{previewDocument ? <iframe key={previewVersion} ref={previewFrameRef} className="live-preview-frame" title="CodeVision live preview" sandbox="allow-scripts" srcDoc={previewDocument}/> : <div className="preview-placeholder"><AppWindow size={25}/><strong>Live preview</strong><p>Open an HTML, CSS or JavaScript file and press Run to refresh the isolated preview.</p></div>}{files.some(file => file.language === "html") && <HtmlDomTree html={files.find(file => file.language === "html")?.content ?? ""}/>}</div>}
         <div className="inspector-footer"><span>EVENT PROTOCOL</span><b>v1.0.0</b></div>
       </aside>
     </div>
