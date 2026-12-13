@@ -56,3 +56,17 @@
 
 /* Phase 5 — sandboxed web preview */
 .preview-pane{min-height:0;overflow:hidden;padding:10px;background:#09121e}.live-preview-frame{display:block;width:100%;height:100%;min-height:260px;border:1px solid #29445b;border-radius:7px;background:#fff;color:#111}.preview-placeholder{max-width:250px}
+
+/* Phase 6 — debugging and learning */
+.cv-breakpoint-glyph{background:radial-gradient(circle at center,#f06b75 0 5px,transparent 5.5px);width:14px!important;margin-left:4px}
+.cv-breakpoint-line{background:rgba(239,107,117,.07)}
+.watch-entry{display:flex;gap:6px;padding:8px 10px}
+.watch-entry input{min-width:0;flex:1;background:#0a1522;border:1px solid #29445b;border-radius:5px;padding:6px 8px;color:#c9dceb;font:9px 'DM Mono',monospace}
+.watch-entry button,.debugger-actions button,.lesson-row button{border:1px solid #31516a;background:#17334a;color:#9ddcf2;border-radius:5px;padding:5px 8px;font:9px 'DM Mono',monospace}
+.watch-row{display:grid;grid-template-columns:minmax(55px,.7fr) minmax(0,1.3fr) 18px;align-items:center;gap:6px;padding:6px 10px;border-top:1px solid #192c3d}
+.watch-row code{color:#77cbed;font:9px 'DM Mono',monospace}.watch-row strong{color:#c3d6e5;font:9px 'DM Mono',monospace;text-align:right;overflow-wrap:anywhere;font-weight:500}.watch-row button,.breakpoint-row i{border:0;background:transparent;color:#8197ac;cursor:pointer}
+.debugger-actions{display:flex;gap:6px;padding:8px 10px}.debugger-actions button:last-child{color:#b2c1cf;background:#142333}
+.breakpoint-row{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;background:transparent;border:0;color:#ef7b83;text-align:left;font:9px 'DM Mono',monospace}.breakpoint-row span{color:#a9bdce}.breakpoint-row b{margin-left:auto;color:#d5e2ed;font-weight:500}.breakpoint-row i{font-style:normal;font-size:14px}
+.debugger-note,.event-explanation{margin:4px 10px 10px;color:#8299ad;font-size:9px;line-height:1.6}
+.event-explanation{padding:9px;border:1px solid #263d52;border-radius:6px;background:#101f2e}
+.lesson-row{display:flex;align-items:center;gap:8px;padding:9px 10px;border-top:1px solid #1b2e40}.lesson-row>div{min-width:0;flex:1}.lesson-row b{font-size:9px;color:#c5d8e8}.lesson-row p{margin:4px 0 0;color:#7890a6;font-size:8px;line-height:1.5}.lesson-row button{white-space:nowrap;font-size:8px}.lesson-row button.lesson-done{border-color:#28664f;color:#70d9ac;background:#102a25}
