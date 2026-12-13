@@ -8,7 +8,7 @@ CodeVision is a multi-language programming environment that turns program execut
 
 - [x] **Phase 1 — Foundation:** monorepo structure, React + TypeScript + Vite, FastAPI, shared event protocol, local infrastructure and CI.
 - [x] **Phase 2 — IDE workspace:** Monaco editor, file explorer, editable starter files, tabs, language-aware syntax highlighting, terminal/output/problems panels, and visualizer/preview workspaces.
-- [ ] **Phase 3 — Execution foundation:** safe local browser runtimes, cloud runner orchestration, execution sessions and event streaming.
+- [x] **Phase 3 — Execution foundation (browser):** Python WebAssembly worker, bounded execution, stdout/stderr capture, runtime event streaming and capability API. Cloud runner remains disabled until hardened disposable infrastructure is deployed.
 - [ ] **Phase 4 — Visual execution:** step controls, variable inspector, call stack, heap/data-structure views and timeline replay.
 - [ ] **Phase 5 — Language coverage:** Python, C, C++, Java, R, HTML, CSS and JavaScript adapters.
 - [ ] **Phase 6 — Debugging and learning tools:** breakpoints, watch expressions, explanations and guided lessons.
@@ -41,7 +41,7 @@ See [docs/development.md](docs/development.md). The frontend runs at `http://loc
 
 ## Current limitations
 
-The Phase 2 IDE is an editor/workspace foundation. The Run control is intentionally informational: it does not claim to execute code. Browser preview, real terminal processes, cloud execution, and live visualization require the isolated runtime and event pipeline planned for later phases.
+The IDE can now execute Python locally in a Pyodide WebAssembly worker and stream observed line, variable, function and loop events. C, C++, Java and R execution, cloud execution, browser preview and a real shell are not enabled yet. The API process never executes submitted source.
 
 ## License
 

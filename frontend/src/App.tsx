@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
 import { Activity, AlertCircle, AppWindow, Braces, ChevronDown, ChevronRight, CircleHelp, Code2, Command, FileCode2, FilePlus2, FolderOpen, GitBranch, LayoutPanelLeft, Maximize2, PanelBottom, Play, Plus, Search, Settings2, Terminal, X, Zap } from "lucide-react";
 
 type Language = "python" | "c" | "cpp" | "java" | "r" | "html" | "css" | "javascript";
 type ProjectFile = { id: string; name: string; language: Language; content: string };
+type RuntimeEvent = { kind: string; sequence: number; source: { file: string; line: number | null }; payload: Record<string, unknown> };
 const samples: Record<Language, string> = {
   python: "def greet(name):\n    message = f\"Hello, {name}!\"\n    print(message)\n    return message\n\nuser = \"CodeVision\"\ngreet(user)\n",
   c: "#include <stdio.h>\n\nint main(void) {\n    int values[] = {4, 8, 12};\n    int total = 0;\n\n    for (int i = 0; i < 3; i++) {\n        total += values[i];\n    }\n\n    printf(\"Total: %d\\n\", total);\n    return 0;\n}\n",
@@ -35,18 +36,54 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [bottomOpen, setBottomOpen] = useState(true);
   const [notice, setNotice] = useState("");
+  const [executionStatus, setExecutionStatus] = useState<"idle" | "loading" | "running" | "success" | "error" | "timeout">("idle");
+  const [executionEvents, setExecutionEvents] = useState<RuntimeEvent[]>([]);
+  const [executionOutput, setExecutionOutput] = useState<string[]>([]);
+  const workerRef = useRef<Worker | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeFile = files.find(file => file.id === activeId) ?? files[0];
   const updateContent = (content: string | undefined) => setFiles(current => current.map(file => file.id === activeId ? { ...file, content: content ?? "" } : file));
   const selectFile = (file: ProjectFile) => { setActiveId(file.id); setOpenIds(current => current.includes(file.id) ? current : [...current, file.id]); };
   const closeTab = (id: string) => { const next = openIds.filter(item => item !== id); setOpenIds(next); if (activeId === id) setActiveId(next[next.length - 1] ?? files[0].id); };
   const addFile = () => { const name = `untitled-${files.length + 1}.py`; const file = { id: `file-${Date.now()}`, name, language: languageFor(name), content: "# Start writing your program here\n" }; setFiles(current => [...current, file]); selectFile(file); setNotice(`${name} added to this workspace`); };
-  const notifyRun = () => { setBottomTab("terminal"); setBottomOpen(true); setNotice("Execution is not enabled yet. The secure runtime is planned for a later phase."); };
+  const runProgram = () => {
+    if (activeFile.language !== "python") { setNotice("Phase 3 currently runs Python in the browser. More language runners arrive in later phases."); return; }
+    if (activeFile.content.length > 20000) { setNotice("This Phase 3 runner accepts source files up to 20,000 characters."); return; }
+    workerRef.current?.terminate();
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    setExecutionEvents([]); setExecutionOutput([]); setExecutionStatus("loading");
+    setBottomTab("terminal"); setBottomOpen(true); setNotice("Starting isolated Python WebAssembly runtime…");
+    const worker = new Worker("/python.worker.js"); workerRef.current = worker;
+    worker.onmessage = (message: MessageEvent) => {
+      const data = message.data;
+      if (data.type === "ready") {
+        setExecutionStatus("running"); setNotice("Python runtime ready — executing locally in your browser.");
+        timeoutRef.current = setTimeout(() => { worker.terminate(); workerRef.current = null; setExecutionStatus("timeout"); setExecutionOutput(current => [...current, "\nExecution stopped: 8-second time limit reached."]); }, 8000);
+      } else if (data.type === "output") {
+        setExecutionOutput(current => [...current, String(data.text).slice(0, 10000)].join("").slice(0, 50000).split(/(?<=\n)/));
+      } else if (data.type === "event") {
+        setExecutionEvents(current => [...current.slice(-249), data.event as RuntimeEvent]);
+      } else if (data.type === "finished") {
+        if (timeoutRef.current) clearTimeout(timeoutRef.current);
+        setExecutionStatus(data.ok ? "success" : "error");
+        setNotice(data.ok ? "Python program completed." : "Python program finished with an error.");
+        worker.terminate(); workerRef.current = null;
+      } else if (data.type === "fatal") {
+        if (timeoutRef.current) clearTimeout(timeoutRef.current);
+        setExecutionStatus("error"); setExecutionOutput(current => [...current, String(data.message)]);
+        setNotice("Python runtime could not start. Check your internet connection and try again.");
+        worker.terminate(); workerRef.current = null;
+      }
+    };
+    worker.onerror = () => { if (timeoutRef.current) clearTimeout(timeoutRef.current); setExecutionStatus("error"); setNotice("Python worker failed to load."); worker.terminate(); workerRef.current = null; };
+    worker.postMessage({ type: "run", code: activeFile.content });
+  };
   const copyCode = async () => { try { await navigator.clipboard.writeText(activeFile.content); setNotice("Code copied to clipboard"); } catch { setNotice("Clipboard access is unavailable in this browser"); } };
   return <main className="ide-shell">
     <header className="ide-topbar">
       <a className="ide-brand" href="#"><span className="brand-icon"><Code2 size={19}/></span><span>Code<span>Vision</span></span></a>
       <div className="project-crumb"><ChevronRight size={13}/><span>My workspace</span><ChevronRight size={13}/><strong>visual-lab</strong><span className="saved-dot"/> <small>All changes local</small></div>
-      <div className="top-actions"><button className="icon-button mobile-sidebar" title="Toggle files" onClick={() => setSidebarOpen(!sidebarOpen)}><LayoutPanelLeft size={16}/></button><button className="icon-button" title="Settings"><Settings2 size={16}/></button><button className="run-ide" onClick={notifyRun}><Play size={14} fill="currentColor"/> Run <span>⌘ ↵</span></button></div>
+      <div className="top-actions"><button className="icon-button mobile-sidebar" title="Toggle files" onClick={() => setSidebarOpen(!sidebarOpen)}><LayoutPanelLeft size={16}/></button><button className="icon-button" title="Settings"><Settings2 size={16}/></button><button className="run-ide" onClick={runProgram}><Play size={14} fill="currentColor"/> Run <span>⌘ ↵</span></button></div>
     </header>
     <div className="ide-body">
       {sidebarOpen && <aside className="file-sidebar">
@@ -60,14 +97,14 @@ export default function App() {
         <div className="editor-toolbar"><div className="breadcrumb"><span>visual-lab</span><ChevronRight size={12}/><strong>{activeFile.name}</strong></div><div className="editor-tools"><span className="language-pill">{languageLabels[activeFile.language]}</span><button className="icon-button" title="Editor layout"><Maximize2 size={14}/></button></div></div>
         <div className="editor-canvas"><Editor key={activeFile.id} height="100%" language={activeFile.language} value={activeFile.content} onChange={updateContent} theme="vs-dark" options={{automaticLayout:true,minimap:{enabled:false},fontSize:14,lineHeight:24,fontFamily:"'JetBrains Mono', 'SFMono-Regular', Consolas, monospace",fontLigatures:true,scrollBeyondLastLine:false,wordWrap:"on",padding:{top:18,bottom:18},renderLineHighlight:"all",smoothScrolling:true,cursorBlinking:"smooth",bracketPairColorization:{enabled:true},guides:{indentation:true,highlightActiveIndentation:true},suggest:{showWords:true},tabSize:2}} loading={<div className="editor-loading">Loading editor workspace…</div>}/></div>
         {bottomOpen && <section className="bottom-panel"><div className="bottom-tabs"><button className={bottomTab === "terminal" ? "chosen" : ""} onClick={() => setBottomTab("terminal")}><Terminal size={14}/> TERMINAL</button><button className={bottomTab === "problems" ? "chosen" : ""} onClick={() => setBottomTab("problems")}><AlertCircle size={14}/> PROBLEMS <span className="count">0</span></button><button className={bottomTab === "output" ? "chosen" : ""} onClick={() => setBottomTab("output")}><Activity size={14}/> OUTPUT</button><div className="bottom-fill"/><button className="tiny-icon" title="Hide panel" onClick={() => setBottomOpen(false)}><X size={14}/></button></div>
-          <div className="terminal-content">{bottomTab === "terminal" ? <><div className="terminal-line"><span className="terminal-prompt">cv</span><span className="terminal-path">~/visual-lab</span><span className="terminal-symbol">$</span><span>Ready for your next idea.</span></div><div className="terminal-hint">The integrated terminal will connect to local and cloud runners in a later phase.</div></> : bottomTab === "problems" ? <div className="panel-empty"><AlertCircle size={17}/> No problems detected in the workspace.</div> : <div className="panel-empty"><Terminal size={17}/> No program output yet. Run support arrives with the execution engine.</div>}</div>
+          <div className="terminal-content">{bottomTab === "terminal" || bottomTab === "output" ? <><div className="terminal-line"><span className="terminal-prompt">cv</span><span className="terminal-path">~/visual-lab</span><span className="terminal-symbol">$</span><span>{executionStatus === "loading" ? "Loading Python WebAssembly…" : executionStatus === "running" ? "Running main.py…" : executionStatus === "success" ? "Process finished successfully." : executionStatus === "error" ? "Process finished with errors." : executionStatus === "timeout" ? "Execution timed out." : "Ready — press Run to execute main.py."}</span></div><div className="runtime-output">{executionOutput.length ? executionOutput.map((line, index) => <div key={index}>{line}</div>) : <div className="terminal-hint">Python runs in a browser WebAssembly worker. No source code is sent to the CodeVision API.</div>}</div></> : <div className="panel-empty"><AlertCircle size={17}/> {executionEvents.length ? `${executionEvents.length} runtime events captured.` : "No problems reported by the runtime."}</div>}</div>
         </section>}
         {!bottomOpen && <button className="show-bottom" onClick={() => setBottomOpen(true)}><PanelBottom size={14}/> Show panel</button>}
-        <div className="statusbar"><span><GitBranch size={12}/> main*</span><span>UTF-8</span><span>{activeFile.language.toUpperCase()}</span><span>Ln 1, Col 1</span><span className="status-spacer"/><span><Zap size={12}/> CodeVision IDE · Phase 2</span></div>
+        <div className="statusbar"><span><GitBranch size={12}/> main*</span><span>UTF-8</span><span>{activeFile.language.toUpperCase()}</span><span>Ln 1, Col 1</span><span className="status-spacer"/><span><Zap size={12}/> CodeVision IDE · Phase 3</span></div>
       </section>
       <aside className="inspector">
         <div className="inspector-tabs"><button className={rightTab === "visualizer" ? "active" : ""} onClick={() => setRightTab("visualizer")}><Activity size={14}/> VISUALIZER</button><button className={rightTab === "preview" ? "active" : ""} onClick={() => setRightTab("preview")}><AppWindow size={14}/> PREVIEW</button></div>
-        {rightTab === "visualizer" ? <div className="inspector-content"><div className="inspector-title"><div><span className="live-dot"/> EXECUTION MAP</div><span className="coming">AWAITING RUNTIME</span></div><div className="visual-empty"><div className="visual-icon"><Braces size={25}/></div><strong>Your program, visualized.</strong><p>Step through code to see variables, function calls, loops and data structures update in real time.</p><div className="visual-preview"><div className="preview-node"><span>01</span><div><b>Source code</b><small>Editor input</small></div></div><div className="node-connector"/><div className="preview-node muted-node"><span>02</span><div><b>Execution events</b><small>Runtime adapter</small></div></div><div className="node-connector"/><div className="preview-node muted-node"><span>03</span><div><b>Visual state</b><small>Timeline + memory</small></div></div></div><div className="visual-note"><CircleHelp size={14}/> Visualization activates when a runtime emits events.</div></div></div> : <div className="preview-pane"><div className="preview-placeholder"><AppWindow size={25}/><strong>Live preview</strong><p>HTML and CSS preview will be connected to a sandboxed browser frame in a later phase.</p></div></div>}
+        {rightTab === "visualizer" ? <div className="inspector-content"><div className="inspector-title"><div><span className="live-dot"/> EXECUTION MAP</div><span className="coming">AWAITING RUNTIME</span></div><div className="visual-empty"><div className="visual-icon"><Braces size={25}/></div><strong>Your program, visualized.</strong><p>Step through code to see variables, function calls, loops and data structures update in real time.</p><div className="visual-preview"><div className="preview-node"><span>01</span><div><b>Source code</b><small>Editor input</small></div></div><div className="node-connector"/><div className="preview-node muted-node"><span>02</span><div><b>Execution events</b><small>Runtime adapter</small></div></div><div className="node-connector"/><div className="preview-node muted-node"><span>03</span><div><b>Visual state</b><small>Timeline + memory</small></div></div></div><div className="runtime-event-list">{executionEvents.slice(-8).reverse().map(event => <div className="runtime-event" key={event.sequence}><span>#{event.sequence}</span><b>{event.kind}</b><small>{event.source.line ? `line ${event.source.line}` : "runtime"}</small><p>{JSON.stringify(event.payload).slice(0, 180)}</p></div>)}{!executionEvents.length && <div className="visual-note"><CircleHelp size={14}/> Run a Python file to stream line, variable and function events here.</div>}</div></div></div> : <div className="preview-pane"><div className="preview-placeholder"><AppWindow size={25}/><strong>Live preview</strong><p>HTML and CSS preview will be connected to a sandboxed browser frame in a later phase.</p></div></div>}
         <div className="inspector-footer"><span>EVENT PROTOCOL</span><b>v1.0.0</b></div>
       </aside>
     </div>
