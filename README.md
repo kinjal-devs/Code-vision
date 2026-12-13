@@ -10,11 +10,16 @@ CodeVision is a multi-language programming environment that turns program execut
 - [x] **Phase 2 — IDE workspace:** Monaco editor, file explorer, editable starter files, tabs, language-aware syntax highlighting, terminal/output/problems panels, and visualizer/preview workspaces.
 - [x] **Phase 3 — Execution foundation (browser):** Python WebAssembly worker, bounded execution, stdout/stderr capture, runtime event streaming and capability API. Cloud runner remains disabled until hardened disposable infrastructure is deployed.
 - [x] **Phase 4 — Visual execution foundation:** event replay controls, selectable timeline, variable snapshots, call-stack view and responsive visualizer workbench. Replay inspects captured events; true runtime pausing and heap graphs remain future enhancements.
-- [x] **Phase 5 — Web language coverage:** isolated HTML/CSS preview, JavaScript execution inside a sandboxed opaque-origin iframe, console/error forwarding, and explicit runtime capability reporting.\n- [ ] **Phase 5b — Native language runners:** C, C++, Java and R need dedicated disposable runtime containers; these are deliberately reported as unavailable until that secure runner infrastructure exists.
+- [x] **Phase 5 — Web language coverage:** isolated HTML/CSS preview, JavaScript execution inside a sandboxed opaque-origin iframe, console/error forwarding, and explicit runtime capability reporting.
+- [ ] **Phase 5b — Native language runners:** C, C++, Java and R need dedicated disposable runtime containers; these are deliberately reported as unavailable until that secure runner infrastructure exists.
 - [x] **Phase 6 — Debugging and learning tools (foundation):** editor breakpoint markers, safe variable watches, event explanations and guided lesson checklists. Breakpoints are visual markers and do not pause the runtime yet.
 - [ ] **Phase 7 — Persistence and collaboration:** accounts, projects, autosave, sharing and deployment readiness.
 
-## Phase 6 scope\n\nPhase 6 adds editor-side breakpoint markers, identifier-only watch expressions (no arbitrary expression evaluation), plain-language explanations for captured runtime events, and three guided learning checklists. These tools inspect captured Python runtime events. They do not provide true pause/resume, step-over, conditional breakpoints, or runtime mutation.\n\n## Architecture principles
+## Phase 6 scope
+
+Phase 6 adds editor-side breakpoint markers, identifier-only watch expressions (no arbitrary expression evaluation), plain-language explanations for captured runtime events, and three guided learning checklists. These tools inspect captured Python runtime events. They do not provide true pause/resume, step-over, conditional breakpoints, or runtime mutation.
+
+## Architecture principles
 
 1. Language adapters emit a common, versioned execution-event protocol.
 2. Visualization is independent of language runtimes.
