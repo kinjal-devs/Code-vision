@@ -70,3 +70,26 @@
 .debugger-note,.event-explanation{margin:4px 10px 10px;color:#8299ad;font-size:9px;line-height:1.6}
 .event-explanation{padding:9px;border:1px solid #263d52;border-radius:6px;background:#101f2e}
 .lesson-row{display:flex;align-items:center;gap:8px;padding:9px 10px;border-top:1px solid #1b2e40}.lesson-row>div{min-width:0;flex:1}.lesson-row b{font-size:9px;color:#c5d8e8}.lesson-row p{margin:4px 0 0;color:#7890a6;font-size:8px;line-height:1.5}.lesson-row button{white-space:nowrap;font-size:8px}.lesson-row button.lesson-done{border-color:#28664f;color:#70d9ac;background:#102a25}
+
+/* Interactive execution tutor and HTML structure explorer */
+.tutor-panel{border-color:#31516b;background:linear-gradient(145deg,#11283a,#0e1b29)}
+.tutor-controls{display:flex;align-items:center;gap:6px;padding:9px 10px}
+.tutor-controls button{min-width:30px;height:29px;border:1px solid #31516a;border-radius:6px;background:#152f44;color:#b9dff1;font:11px 'DM Mono',monospace}
+.tutor-controls button:disabled{opacity:.35;cursor:not-allowed}
+.tutor-controls .tutor-play{flex:1;background:#126d9d;border-color:#238dbd;color:#fff;font-weight:700}
+.tutor-explanation{margin:0 10px 10px;padding:11px;border:1px solid #2b4c63;border-radius:7px;background:#0b1b2a}
+.tutor-kicker{font:8px 'DM Mono',monospace;letter-spacing:.8px;color:#6bcbed}
+.tutor-explanation p{margin:8px 0;color:#d0e1ee;font-size:10px;line-height:1.75}
+.tutor-explanation small{color:#77a0ba;font:9px 'DM Mono',monospace}
+.condition-result{display:flex;flex-direction:column;gap:5px;margin:0 10px 10px;padding:9px 10px;border-radius:6px}
+.condition-result b{font:10px 'DM Mono',monospace}.condition-result span{font:9px 'DM Mono',monospace;overflow-wrap:anywhere}
+.condition-result.true{border:1px solid #276a56;background:#102a26;color:#75ddb5}
+.condition-result.false{border:1px solid #76504c;background:#2b1c22;color:#ff9a91}
+.tutor-details{margin:0 10px 10px;color:#7894aa;font-size:9px}.tutor-details summary{cursor:pointer;padding:6px 0}
+.tutor-details pre{max-height:130px;overflow:auto;padding:8px;border-radius:5px;background:#091521;color:#a9c0d3;font:8px/1.6 'DM Mono',monospace;white-space:pre-wrap}
+.preview-pane{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px;overflow:auto}
+.live-preview-frame{flex:1;min-height:260px}.dom-tree-panel{flex:none;margin:0 2px 4px}
+.dom-intro{margin:0;padding:8px 10px 2px;color:#7892a8;font-size:9px;line-height:1.5}
+.dom-tree{max-height:270px;overflow:auto;padding:8px 10px 12px;font:9px/1.8 'DM Mono',monospace}
+.dom-tree-node{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px;min-height:19px}
+.dom-tag{color:#70cbed}.dom-label{color:#d3b879}.dom-text{color:#8ea8bd;overflow-wrap:anywhere}
