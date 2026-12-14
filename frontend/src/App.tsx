@@ -48,8 +48,25 @@ function languageFor(name: string): Language {
   const ext = name.split(".").pop()?.toLowerCase();
   return ({ py: "python", c: "c", h: "c", cpp: "cpp", cc: "cpp", java: "java", r: "r", html: "html", htm: "html", css: "css", js: "javascript", mjs: "javascript", ts: "javascript", jsx: "javascript", tsx: "javascript" } as Record<string, Language>)[ext ?? ""] ?? "python";
 }
+
+const WORKSPACE_STORAGE_KEY = "codevision.workspace.v1";
+function loadWorkspaceFiles(): ProjectFile[] {
+  try {
+    const saved = window.localStorage.getItem(WORKSPACE_STORAGE_KEY);
+    if (!saved) return initialFiles;
+    const parsed: unknown = JSON.parse(saved);
+    if (Array.isArray(parsed) && parsed.length > 0 && parsed.every(file =>
+      file && typeof file.id === "string" && typeof file.name === "string" &&
+      typeof file.content === "string" && typeof file.language === "string" &&
+      Object.prototype.hasOwnProperty.call(languageLabels, file.language)
+    )) return parsed as ProjectFile[];
+  } catch {
+    // Ignore unavailable storage or invalid saved data and use starter files.
+  }
+  return initialFiles;
+}
 export default function App() {
-  const [files, setFiles] = useState(initialFiles);
+  const [files, setFiles] = useState<ProjectFile[]>(loadWorkspaceFiles);
   const [activeId, setActiveId] = useState("main-py");
   const [openIds, setOpenIds] = useState(["main-py", "app-js", "index-html"]);
   const [bottomTab, setBottomTab] = useState<"terminal" | "problems" | "output">("terminal");
@@ -77,6 +94,13 @@ export default function App() {
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const activeFile = files.find(file => file.id === activeId) ?? files[0];
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(files));
+    } catch {
+      setNotice("This browser could not save the workspace locally. Copy important code before closing the tab.");
+    }
+  }, [files]);
   const timelineIndex = executionEvents.length ? (selectedEventIndex < 0 ? executionEvents.length - 1 : Math.min(selectedEventIndex, executionEvents.length - 1)) : -1;
   const selectedEvent = timelineIndex >= 0 ? executionEvents[timelineIndex] : null;
   const variableSnapshot = executionEvents.slice(0, timelineIndex + 1).reduce<Record<string, string>>((snapshot, event) => {
@@ -196,7 +220,7 @@ export default function App() {
   return <main className="ide-shell">
     <header className="ide-topbar">
       <a className="ide-brand" href="#"><span className="brand-icon"><Code2 size={19}/></span><span>Code<span>Vision</span></span></a>
-      <div className="project-crumb"><ChevronRight size={13}/><span>My workspace</span><ChevronRight size={13}/><strong>visual-lab</strong><span className="saved-dot"/> <small>All changes local</small></div>
+      <div className="project-crumb"><ChevronRight size={13}/><span>My workspace</span><ChevronRight size={13}/><strong>visual-lab</strong><span className="saved-dot"/> <small>Saved on this device</small></div>
       <div className="top-actions"><button className="icon-button mobile-sidebar" title="Toggle files" onClick={() => setSidebarOpen(!sidebarOpen)}><LayoutPanelLeft size={16}/></button><button className="icon-button" title="Settings"><Settings2 size={16}/></button><button className="run-ide" onClick={runProgram}><Play size={14} fill="currentColor"/> Run <span>⌘ ↵</span></button></div>
     </header>
     <div className="ide-body">
