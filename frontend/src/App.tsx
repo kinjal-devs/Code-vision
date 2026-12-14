@@ -20,7 +20,10 @@ const samples: Record<Language, string> = {
 const languageLabels: Record<Language, string> = { python: "Python", c: "C", cpp: "C++", java: "Java", r: "R", html: "HTML", css: "CSS", javascript: "JavaScript" };
 const initialFiles: ProjectFile[] = [
   { id: "main-py", name: "main.py", language: "python", content: samples.python },
+  { id: "main-js", name: "app.js", language: "javascript", content: samples.javascript },
+  { id: "main-c", name: "main.c", language: "c", content: samples.c },
   { id: "main-cpp", name: "main.cpp", language: "cpp", content: samples.cpp },
+  { id: "main-java", name: "Main.java", language: "java", content: samples.java },
   { id: "index-html", name: "index.html", language: "html", content: samples.html },
   { id: "styles-css", name: "styles.css", language: "css", content: samples.css },
   { id: "app-js", name: "app.js", language: "javascript", content: samples.javascript }
@@ -49,10 +52,10 @@ function languageFor(name: string): Language {
 export default function App() {
   const [files, setFiles] = useState(initialFiles);
   const [activeId, setActiveId] = useState("main-py");
-  const [openIds, setOpenIds] = useState(["main-py", "main-cpp", "index-html"]);
+  const [openIds, setOpenIds] = useState(["main-py", "main-js", "index-html"]);
   const [bottomTab, setBottomTab] = useState<"terminal" | "problems" | "output">("terminal");
   const [rightTab, setRightTab] = useState<"visualizer" | "preview">("visualizer");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [bottomOpen, setBottomOpen] = useState(true);
   const [notice, setNotice] = useState("");
   const [executionStatus, setExecutionStatus] = useState<"idle" | "loading" | "running" | "success" | "error" | "timeout">("idle");
@@ -150,7 +153,7 @@ export default function App() {
     }
     if (activeFile.language !== "python") {
       setExecutionStatus("idle");
-      setNotice(`${languageLabels[activeFile.language]} runner is not enabled yet. Native-language execution requires the hardened disposable runner service.`);
+      setNotice(`${languageLabels[activeFile.language]} is available in the editor. Its native execution and step-by-step trace engine are not connected yet; no fake execution is shown.`);
       return;
     }
     if (activeFile.language !== "python") { setNotice("Phase 3 currently runs Python in the browser. More language runners arrive in later phases."); return; }
@@ -186,7 +189,7 @@ export default function App() {
   };
   const toggleBreakpoint = () => setBreakpoints(current => current.includes(cursorLine) ? current.filter(line => line !== cursorLine) : [...current, cursorLine].sort((a,b) => a-b));
   const addWatch = () => { const expression = watchInput.trim(); if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(expression) && !watches.includes(expression)) setWatches(current => [...current, expression]); setWatchInput(""); };
-  const explanation = selectedEvent ? ({ "program.started": "The Python runtime has begun executing your source file.", "line.started": "Execution reached this source line. Use the event timeline to inspect what happened before and after it.", "variable.created": "A new variable was assigned a value for the first time.", "variable.updated": "An existing variable received a new value. Compare this snapshot with earlier events.", "function.entered": "A function call added a new frame to the call stack.", "function.exited": "The function returned and its frame was removed from the call stack.", "loop.iteration": "The loop advanced through another iteration.", "exception": "The runtime reported an exception. Check the output panel for the error message.", "program.finished": "The program completed. Review the final variable snapshot and output." } as Record<string,string>)[selectedEvent.kind] ?? "This runtime event records a change in program execution. Inspect its payload and source line for details." : "Run a Python example to receive a plain-language explanation of each captured runtime event.";
+  const explanation = selectedEvent ? ({ "program.started": "The Python runtime has begun executing your source file.", "line.started": "Execution reached this source line. Use the event timeline to inspect what happened before and after it.", "variable.created": "A new variable was assigned a value for the first time.", "variable.updated": "An existing variable received a new value. Compare this snapshot with earlier events.", "function.entered": "A function call added a new frame to the call stack.", "function.exited": "The function returned and its frame was removed from the call stack.", "loop.iteration": "The loop advanced through another iteration.", "exception": "The runtime reported an exception. Check the output panel for the error message.", "program.finished": "The program completed. Review the final variable snapshot and output." } as Record<string,string>)[selectedEvent.kind] ?? "This runtime event records a change in program execution. Inspect its payload and source line for details." : "Run a supported program to receive a plain-language explanation of each captured runtime event. Python currently provides the full execution trace; web files provide a live browser preview.";
   const lessons = [{id:"variables",title:"Variables and values",description:"Run the Python sample and inspect how variables appear and change in the Variables panel."},{id:"functions",title:"Function calls",description:"Run the greeting sample and follow function.entered and function.exited events in the timeline."},{id:"loops",title:"Loops and iteration",description:"Run the C++ sample to see its code structure; Python runtime events currently provide the live loop trace."}];
   const copyCode = async () => { try { await navigator.clipboard.writeText(activeFile.content); setNotice("Code copied to clipboard"); } catch { setNotice("Clipboard access is unavailable in this browser"); } };
   return <main className="ide-shell">
