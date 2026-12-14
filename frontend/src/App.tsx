@@ -20,7 +20,6 @@ const samples: Record<Language, string> = {
 const languageLabels: Record<Language, string> = { python: "Python", c: "C", cpp: "C++", java: "Java", r: "R", html: "HTML", css: "CSS", javascript: "JavaScript" };
 const initialFiles: ProjectFile[] = [
   { id: "main-py", name: "main.py", language: "python", content: samples.python },
-  { id: "main-js", name: "app.js", language: "javascript", content: samples.javascript },
   { id: "main-c", name: "main.c", language: "c", content: samples.c },
   { id: "main-cpp", name: "main.cpp", language: "cpp", content: samples.cpp },
   { id: "main-java", name: "Main.java", language: "java", content: samples.java },
@@ -52,7 +51,7 @@ function languageFor(name: string): Language {
 export default function App() {
   const [files, setFiles] = useState(initialFiles);
   const [activeId, setActiveId] = useState("main-py");
-  const [openIds, setOpenIds] = useState(["main-py", "main-js", "index-html"]);
+  const [openIds, setOpenIds] = useState(["main-py", "app-js", "index-html"]);
   const [bottomTab, setBottomTab] = useState<"terminal" | "problems" | "output">("terminal");
   const [rightTab, setRightTab] = useState<"visualizer" | "preview">("visualizer");
   const [sidebarOpen, setSidebarOpen] = useState(false);
