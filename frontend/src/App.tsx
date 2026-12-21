@@ -20,7 +20,9 @@ const samples: Record<Language, string> = {
 const languageLabels: Record<Language, string> = { python: "Python", c: "C", cpp: "C++", java: "Java", r: "R", html: "HTML", css: "CSS", javascript: "JavaScript" };
 const initialFiles: ProjectFile[] = [
   { id: "main-py", name: "main.py", language: "python", content: samples.python },
+  { id: "main-c", name: "main.c", language: "c", content: samples.c },
   { id: "main-cpp", name: "main.cpp", language: "cpp", content: samples.cpp },
+  { id: "main-java", name: "Main.java", language: "java", content: samples.java },
   { id: "index-html", name: "index.html", language: "html", content: samples.html },
   { id: "styles-css", name: "styles.css", language: "css", content: samples.css },
   { id: "app-js", name: "app.js", language: "javascript", content: samples.javascript }
@@ -46,13 +48,30 @@ function languageFor(name: string): Language {
   const ext = name.split(".").pop()?.toLowerCase();
   return ({ py: "python", c: "c", h: "c", cpp: "cpp", cc: "cpp", java: "java", r: "r", html: "html", htm: "html", css: "css", js: "javascript", mjs: "javascript", ts: "javascript", jsx: "javascript", tsx: "javascript" } as Record<string, Language>)[ext ?? ""] ?? "python";
 }
+
+const WORKSPACE_STORAGE_KEY = "codevision.workspace.v1";
+function loadWorkspaceFiles(): ProjectFile[] {
+  try {
+    const saved = window.localStorage.getItem(WORKSPACE_STORAGE_KEY);
+    if (!saved) return initialFiles;
+    const parsed: unknown = JSON.parse(saved);
+    if (Array.isArray(parsed) && parsed.length > 0 && parsed.every(file =>
+      file && typeof file.id === "string" && typeof file.name === "string" &&
+      typeof file.content === "string" && typeof file.language === "string" &&
+      Object.prototype.hasOwnProperty.call(languageLabels, file.language)
+    )) return parsed as ProjectFile[];
+  } catch {
+    // Ignore unavailable storage or invalid saved data and use starter files.
+  }
+  return initialFiles;
+}
 export default function App() {
-  const [files, setFiles] = useState(initialFiles);
+  const [files, setFiles] = useState<ProjectFile[]>(loadWorkspaceFiles);
   const [activeId, setActiveId] = useState("main-py");
-  const [openIds, setOpenIds] = useState(["main-py", "main-cpp", "index-html"]);
+  const [openIds, setOpenIds] = useState(["main-py", "app-js", "index-html"]);
   const [bottomTab, setBottomTab] = useState<"terminal" | "problems" | "output">("terminal");
   const [rightTab, setRightTab] = useState<"visualizer" | "preview">("visualizer");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [bottomOpen, setBottomOpen] = useState(true);
   const [notice, setNotice] = useState("");
   const [executionStatus, setExecutionStatus] = useState<"idle" | "loading" | "running" | "success" | "error" | "timeout">("idle");
@@ -75,6 +94,13 @@ export default function App() {
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const activeFile = files.find(file => file.id === activeId) ?? files[0];
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(files));
+    } catch {
+      setNotice("This browser could not save the workspace locally. Copy important code before closing the tab.");
+    }
+  }, [files]);
   const timelineIndex = executionEvents.length ? (selectedEventIndex < 0 ? executionEvents.length - 1 : Math.min(selectedEventIndex, executionEvents.length - 1)) : -1;
   const selectedEvent = timelineIndex >= 0 ? executionEvents[timelineIndex] : null;
   const variableSnapshot = executionEvents.slice(0, timelineIndex + 1).reduce<Record<string, string>>((snapshot, event) => {
@@ -139,6 +165,9 @@ export default function App() {
     if (activeFile.language === "html" || activeFile.language === "css" || activeFile.language === "javascript") {
       setPreviewOutput([]);
       setExecutionOutput([]);
+      setExecutionEvents([]);
+      setSelectedEventIndex(-1);
+      setIsReplayPlaying(false);
       setExecutionStatus("loading");
       setRightTab("preview");
       setPreviewDocument(buildPreviewDocument(files));
@@ -150,10 +179,9 @@ export default function App() {
     }
     if (activeFile.language !== "python") {
       setExecutionStatus("idle");
-      setNotice(`${languageLabels[activeFile.language]} runner is not enabled yet. Native-language execution requires the hardened disposable runner service.`);
+      setNotice(`${languageLabels[activeFile.language]} is available in the editor. Its native execution and step-by-step trace engine are not connected yet; no fake execution is shown.`);
       return;
     }
-    if (activeFile.language !== "python") { setNotice("Phase 3 currently runs Python in the browser. More language runners arrive in later phases."); return; }
     if (activeFile.content.length > 20000) { setNotice("This Phase 3 runner accepts source files up to 20,000 characters."); return; }
     workerRef.current?.terminate();
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -186,13 +214,13 @@ export default function App() {
   };
   const toggleBreakpoint = () => setBreakpoints(current => current.includes(cursorLine) ? current.filter(line => line !== cursorLine) : [...current, cursorLine].sort((a,b) => a-b));
   const addWatch = () => { const expression = watchInput.trim(); if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(expression) && !watches.includes(expression)) setWatches(current => [...current, expression]); setWatchInput(""); };
-  const explanation = selectedEvent ? ({ "program.started": "The Python runtime has begun executing your source file.", "line.started": "Execution reached this source line. Use the event timeline to inspect what happened before and after it.", "variable.created": "A new variable was assigned a value for the first time.", "variable.updated": "An existing variable received a new value. Compare this snapshot with earlier events.", "function.entered": "A function call added a new frame to the call stack.", "function.exited": "The function returned and its frame was removed from the call stack.", "loop.iteration": "The loop advanced through another iteration.", "exception": "The runtime reported an exception. Check the output panel for the error message.", "program.finished": "The program completed. Review the final variable snapshot and output." } as Record<string,string>)[selectedEvent.kind] ?? "This runtime event records a change in program execution. Inspect its payload and source line for details." : "Run a Python example to receive a plain-language explanation of each captured runtime event.";
+  const explanation = selectedEvent ? ({ "program.started": "The Python runtime has begun executing your source file.", "line.started": "Execution reached this source line. Use the event timeline to inspect what happened before and after it.", "variable.created": "A new variable was assigned a value for the first time.", "variable.updated": "An existing variable received a new value. Compare this snapshot with earlier events.", "function.entered": "A function call added a new frame to the call stack.", "function.exited": "The function returned and its frame was removed from the call stack.", "loop.iteration": "The loop advanced through another iteration.", "exception": "The runtime reported an exception. Check the output panel for the error message.", "exception.raised": "Python raised an error while running this line. Read the error output, then inspect the highlighted source line.", "program.finished": "The program completed. Review the final variable snapshot and output." } as Record<string,string>)[selectedEvent.kind] ?? "This runtime event records a change in program execution. Inspect its payload and source line for details." : "Run a supported program to receive a plain-language explanation of each captured runtime event. Python currently provides the full execution trace; web files provide a live browser preview.";
   const lessons = [{id:"variables",title:"Variables and values",description:"Run the Python sample and inspect how variables appear and change in the Variables panel."},{id:"functions",title:"Function calls",description:"Run the greeting sample and follow function.entered and function.exited events in the timeline."},{id:"loops",title:"Loops and iteration",description:"Run the C++ sample to see its code structure; Python runtime events currently provide the live loop trace."}];
   const copyCode = async () => { try { await navigator.clipboard.writeText(activeFile.content); setNotice("Code copied to clipboard"); } catch { setNotice("Clipboard access is unavailable in this browser"); } };
   return <main className="ide-shell">
     <header className="ide-topbar">
       <a className="ide-brand" href="#"><span className="brand-icon"><Code2 size={19}/></span><span>Code<span>Vision</span></span></a>
-      <div className="project-crumb"><ChevronRight size={13}/><span>My workspace</span><ChevronRight size={13}/><strong>visual-lab</strong><span className="saved-dot"/> <small>All changes local</small></div>
+      <div className="project-crumb"><ChevronRight size={13}/><span>My workspace</span><ChevronRight size={13}/><strong>visual-lab</strong><span className="saved-dot"/> <small>Saved on this device</small></div>
       <div className="top-actions"><button className="icon-button mobile-sidebar" title="Toggle files" onClick={() => setSidebarOpen(!sidebarOpen)}><LayoutPanelLeft size={16}/></button><button className="icon-button" title="Settings"><Settings2 size={16}/></button><button className="run-ide" onClick={runProgram}><Play size={14} fill="currentColor"/> Run <span>⌘ ↵</span></button></div>
     </header>
     <div className="ide-body">
@@ -207,7 +235,7 @@ export default function App() {
         <div className="editor-toolbar"><div className="breadcrumb"><span>visual-lab</span><ChevronRight size={12}/><strong>{activeFile.name}</strong></div><div className="editor-tools"><span className="language-pill">{languageLabels[activeFile.language]}</span><button className="icon-button" title="Editor layout"><Maximize2 size={14}/></button></div></div>
         <div className="editor-canvas"><Editor key={activeFile.id} height="100%" language={activeFile.language} onMount={(instance) => { editorRef.current = instance; instance.onDidChangeCursorPosition(position => setCursorLine(position.position.lineNumber)); }} value={activeFile.content} onChange={updateContent} theme="vs-dark" options={{automaticLayout:true,minimap:{enabled:false},fontSize:14,lineHeight:24,fontFamily:"'JetBrains Mono', 'SFMono-Regular', Consolas, monospace",fontLigatures:true,scrollBeyondLastLine:false,wordWrap:"on",padding:{top:18,bottom:18},renderLineHighlight:"all",smoothScrolling:true,cursorBlinking:"smooth",bracketPairColorization:{enabled:true},guides:{indentation:true,highlightActiveIndentation:true},suggest:{showWords:true},tabSize:2}} loading={<div className="editor-loading">Loading editor workspace…</div>}/></div>
         {bottomOpen && <section className="bottom-panel"><div className="bottom-tabs"><button className={bottomTab === "terminal" ? "chosen" : ""} onClick={() => setBottomTab("terminal")}><Terminal size={14}/> TERMINAL</button><button className={bottomTab === "problems" ? "chosen" : ""} onClick={() => setBottomTab("problems")}><AlertCircle size={14}/> PROBLEMS <span className="count">0</span></button><button className={bottomTab === "output" ? "chosen" : ""} onClick={() => setBottomTab("output")}><Activity size={14}/> OUTPUT</button><div className="bottom-fill"/><button className="tiny-icon" title="Hide panel" onClick={() => setBottomOpen(false)}><X size={14}/></button></div>
-          <div className="terminal-content">{bottomTab === "terminal" || bottomTab === "output" ? <><div className="terminal-line"><span className="terminal-prompt">cv</span><span className="terminal-path">~/visual-lab</span><span className="terminal-symbol">$</span><span>{executionStatus === "loading" ? "Loading Python WebAssembly…" : executionStatus === "running" ? "Running main.py…" : executionStatus === "success" ? "Process finished successfully." : executionStatus === "error" ? "Process finished with errors." : executionStatus === "timeout" ? "Execution timed out." : "Ready — press Run to execute main.py."}</span></div><div className="runtime-output">{executionOutput.length || previewOutput.length ? [...executionOutput, ...previewOutput].map((line, index) => <div key={index}>{line}</div>) : <div className="terminal-hint">Python runs in a browser WebAssembly worker. HTML/CSS/JavaScript preview runs in an isolated sandboxed frame. No source code is sent to the CodeVision API.</div>}</div></> : <div className="panel-empty"><AlertCircle size={17}/> {executionEvents.length ? `${executionEvents.length} runtime events captured.` : "No problems reported by the runtime."}</div>}</div>
+          <div className="terminal-content">{bottomTab === "terminal" || bottomTab === "output" ? <><div className="terminal-line"><span className="terminal-prompt">cv</span><span className="terminal-path">~/visual-lab</span><span className="terminal-symbol">$</span><span>{executionStatus === "loading" ? (activeFile.language === "python" ? "Loading Python WebAssembly…" : "Preparing browser preview…") : executionStatus === "running" ? "Running " + activeFile.name + "…" : executionStatus === "success" ? "Process finished successfully." : executionStatus === "error" ? "Process finished with errors." : executionStatus === "timeout" ? "Execution timed out." : "Ready — press Run to execute " + activeFile.name + "."}</span></div><div className="runtime-output">{executionOutput.length || previewOutput.length ? [...executionOutput, ...previewOutput].map((line, index) => <div key={index}>{line}</div>) : <div className="terminal-hint">Python runs in a browser WebAssembly worker with event tracing. HTML/CSS/JavaScript run in an isolated browser preview with console capture. C, C++ and Java are editor-ready; their execution engines are not connected yet. No source code is sent to the CodeVision API.</div>}</div></> : <div className="panel-empty"><AlertCircle size={17}/> {executionEvents.length ? `${executionEvents.length} runtime events captured.` : "No problems reported by the runtime."}</div>}</div>
         </section>}
         {!bottomOpen && <button className="show-bottom" onClick={() => setBottomOpen(true)}><PanelBottom size={14}/> Show panel</button>}
         <div className="statusbar"><span><GitBranch size={12}/> main*</span><span>UTF-8</span><span>{activeFile.language.toUpperCase()}</span><span>Ln 1, Col 1</span><span className="status-spacer"/><span><Zap size={12}/> CodeVision IDE · Visual Learning</span></div>
